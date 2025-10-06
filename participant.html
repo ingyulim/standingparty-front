@@ -36,6 +36,7 @@
       <div class="form-group">
         <label>참여할 방</label>
         <div id="roomList" class="room-list"></div>
+        <small id="roomError" style="color: #e53e3e; display: none; margin-top: 8px;">⚠️ 참여할 방을 선택해주세요.</small>
       </div>
 
       <!-- 전화번호 -->
@@ -43,6 +44,7 @@
         <label for="phone">전화번호</label>
         <input type="tel" id="phone" placeholder="01012345678" required/>
         <small>※ 전화번호는 신규/기존 구분 용도로만 사용되며, 소셜링 종료 후 폐기됩니다.</small>
+        <small id="phoneError" style="color: #e53e3e; display: none; margin-top: 8px;">⚠️ 전화번호를 입력해주세요.</small>
       </div>
 
       <!-- 신규 사용자 입력 (처음엔 숨김) -->
@@ -50,6 +52,7 @@
         <div class="form-group">
           <label for="participantName">닉네임</label>
           <input type="text" id="participantName" placeholder="닉네임을 입력하세요"/>
+          <small id="nicknameError" style="color: #e53e3e; display: none; margin-top: 8px;">⚠️ 닉네임을 입력해주세요.</small>
         </div>
         <div class="form-group">
           <label>성별</label>
@@ -58,6 +61,24 @@
             <button type="button" class="gender-btn" data-gender="F">여자</button>
           </div>
           <input type="hidden" id="gender" />
+          <small id="genderError" style="color: #e53e3e; display: none; margin-top: 8px;">⚠️ 성별을 선택해주세요.</small>
+        </div>
+        <div class="form-group">
+          <label for="profileImage">프로필 사진</label>
+          <div style="position: relative;">
+            <input type="file" id="profileImage" accept="image/*" style="display: none;" />
+            <button type="button" onclick="document.getElementById('profileImage').click()" 
+                    style="width: 100%; padding: 16px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);"
+                    onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 16px rgba(102, 126, 234, 0.4)'"
+                    onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(102, 126, 234, 0.3)'">
+              📷 사진 선택하기
+            </button>
+            <div id="selectedFileName" style="margin-top: 8px; text-align: center; color: #666; font-size: 14px;"></div>
+          </div>
+          <small id="profileError" style="color: #e53e3e; display: none; margin-top: 8px;">⚠️ 프로필 사진을 선택해주세요.</small>
+          <div id="profilePreview" style="display: none; margin-top: 12px; text-align: center;">
+            <img id="profilePreviewImg" style="max-width: 150px; border-radius: 50%; box-shadow: 0 2px 8px rgba(0,0,0,0.2);" />
+          </div>
         </div>
       </div>
 

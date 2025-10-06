@@ -26,8 +26,6 @@
     <div class="container">
       <h1 class="section-title">🎯 미션 제출 내역</h1>
       
-      <button onclick="handleBulkDelete()" class="btn btn-danger" style="margin-bottom: 16px; display: none;" id="bulkDeleteBtn">🚨 전체 제출 반려</button>
-      
       <div id="submissionList" style="padding: 16px; background: white; border-radius: 12px;">로딩 중...</div>
     </div>
   </div>
@@ -158,19 +156,6 @@
       }
     }
 
-    // 전체 제출 반려
-    async function handleBulkDelete() {
-      if (!confirm("정말로 이 방의 모든 미션 제출을 반려하시겠습니까? 이 작업은 되돌릴 수 없습니다.")) return;
-
-      try {
-        const payload = { roomId };
-        await callAPI("/missions/deleteAllByRoom", "POST", payload);
-        alert("전체 반려 완료");
-        loadSubmissions();
-      } catch (err) {
-        alert("❌ 전체 반려 실패: " + err.message);
-      }
-    }
 
     // 이미지 모달 열기
     window.openImageModal = (imageUrl) => {

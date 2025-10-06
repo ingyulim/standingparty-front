@@ -28,6 +28,35 @@
     </nav>
 
     <section id="tab-participants" class="tab-content glass-card">
+      <!-- 투표 섹션 -->
+      <div class="vote-section" style="margin-bottom: 24px;">
+        <h3 style="color: #e91e63; text-align: center; margin-bottom: 16px;">💝 좋아하면 울려주세요!</h3>
+        <div class="my-vote-status" style="text-align: center; padding: 16px; background: rgba(255, 255, 255, 0.9); border-radius: 12px; margin-bottom: 16px; position: relative;">
+          <!-- 원형 하트 컨테이너 -->
+          <div id="heartCircle" style="width: 200px; height: 200px; margin: 0 auto; position: relative; border-radius: 50%; background: linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(102, 166, 255, 0.4); overflow: hidden;">
+            <div id="floatingHearts" style="position: absolute; width: 100%; height: 100%;"></div>
+          </div>
+          <div style="font-size: 48px; font-weight: bold; color: #e91e63; margin-top: 16px;" id="myHeartCount">0</div>
+          <div style="font-size: 14px; color: #666; margin-top: 4px;">받은 하트</div>
+        </div>
+        <div id="voteDeadlineInfo" style="text-align: center; color: #666; font-size: 13px; margin-bottom: 8px;"></div>
+      </div>
+
+      <!-- 라이어 게임 섹션 -->
+      <div id="liarSection" class="liar-section" style="display: none; margin-bottom: 24px; padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 16px; box-shadow: 0 8px 32px rgba(102, 126, 234, 0.3);">
+        <div style="text-align: center; margin-bottom: 16px;">
+          <img src="images/liar.png" alt="라이어 게임" style="width: 80px; height: 80px; margin-bottom: 8px;">
+          <h3 style="color: white; margin: 0; font-size: 24px;">누가 나를 좋아했을까?</h3>
+        </div>
+        <p style="color: rgba(255,255,255,0.9); text-align: center; margin-bottom: 20px; font-size: 14px;">
+          당신에게 투표한 사람을 맞춰보세요!<br>
+          <strong style="color: #ffeaa7;">맞추면 서로 +10점, 틀리면 상대방에게만 +20점</strong>
+        </p>
+        <div id="liarGuessArea"></div>
+      </div>
+
+      <!-- 참여자 목록 -->
+      <h4 style="margin-bottom: 12px;">👥 참여자 목록</h4>
       <div id="participantList" class="list-box"></div>
     </section>
 

@@ -18,7 +18,7 @@ exports.handler = async (event) => {
       };
     }
 
-    const { roomId, phone, row, col, answer } = body;
+    const { roomId, phone, row, col, answer, photoUrl } = body;
 
     if (!roomId || !phone || row === undefined || col === undefined || !answer) {
       return {
@@ -30,15 +30,22 @@ exports.handler = async (event) => {
 
     const timestamp = new Date().toISOString();
 
+    const item = {
+      PK: { S: `ROOM#${roomId}` },
+      SK: { S: `SUBMIT#${row}#${col}#${phone}` },
+      answer: { S: answer },
+      completed: { BOOL: true },
+      timestamp: { S: timestamp }
+    };
+
+    // photoUrl이 있을 경우 저장
+    if (photoUrl) {
+      item.photoUrl = { S: photoUrl };
+    }
+
     const command = new PutItemCommand({
       TableName: TABLE_NAME,
-      Item: {
-        PK: { S: `ROOM#${roomId}` },
-        SK: { S: `SUBMIT#${row}#${col}#${phone}` },
-        answer: { S: answer },
-        completed: { BOOL: true },
-        timestamp: { S: timestamp }
-      }
+      Item: item
     });
 
     await dbClient.send(command);

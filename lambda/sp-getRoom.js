@@ -1,11 +1,9 @@
 const { DynamoDBClient, ScanCommand } = require("@aws-sdk/client-dynamodb");
 
 const client = new DynamoDBClient({ region: "ap-northeast-2" });
-const TABLE = process.env.TABLE_NAME;
+const TABLE = process.env.TABLE_NAME || "StandingParty";
 
 exports.handler = async () => {
-  console.log("### sp-getRooms invoked");
-
   try {
     const res = await client.send(new ScanCommand({
       TableName: TABLE,
@@ -22,8 +20,10 @@ exports.handler = async () => {
         title: item.title?.S || "(제목 없음)",
         createdAt: item.createdAt?.S || null,
         missionActive: item.missionActive?.BOOL ?? item.missionActive?.S === "true",
-        bingoActive: item.bingoActive?.BOOL ?? item.bingoActive?.S === "true",   // ✅ 추가됨
-        bingoId: item.bingoId?.S || "DEFAULT"                                    // ✅ 선택 사항
+        bingoActive: item.bingoActive?.BOOL ?? item.bingoActive?.S === "true",
+        voteActive: item.voteActive?.BOOL ?? item.voteActive?.S === "true",
+        liarActive: item.liarActive?.BOOL ?? item.liarActive?.S === "true",
+        bingoId: item.bingoId?.S || "DEFAULT"
       };
     });
 
@@ -41,3 +41,4 @@ exports.handler = async () => {
     };
   }
 };
+

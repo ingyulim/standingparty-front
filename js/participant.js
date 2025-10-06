@@ -43,6 +43,14 @@ document.addEventListener("DOMContentLoaded", async () => {
             .querySelectorAll(".room-item")
             .forEach((b) => b.classList.remove("selected"));
           btn.classList.add("selected");
+          
+          // 방 선택 시 빨간 테두리 + 에러 메시지 제거
+          if (roomListDiv) {
+            roomListDiv.style.border = "";
+            roomListDiv.style.padding = "";
+          }
+          const roomError = document.getElementById("roomError");
+          if (roomError) roomError.style.display = "none";
         };
 
         roomListDiv.appendChild(btn);
@@ -53,12 +61,64 @@ document.addEventListener("DOMContentLoaded", async () => {
     roomListDiv.textContent = "방 목록을 불러오는 중 오류가 발생했습니다.";
   }
 
+  // 🔸 프로필 사진 미리보기
+  const profileInput = document.getElementById('profileImage');
+  if (profileInput) {
+    profileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        // 파일명 표시
+        const fileNameEl = document.getElementById('selectedFileName');
+        if (fileNameEl) {
+          fileNameEl.textContent = `✅ ${file.name}`;
+          fileNameEl.style.color = '#48bb78';
+          fileNameEl.style.fontWeight = '600';
+        }
+        
+        // 미리보기
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          document.getElementById('profilePreviewImg').src = event.target.result;
+          document.getElementById('profilePreview').style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+        
+        // 빨간 테두리 + 에러 메시지 제거
+        profileInput.style.border = "";
+        const profileError = document.getElementById("profileError");
+        if (profileError) profileError.style.display = "none";
+      }
+    });
+  }
+
+  // 🔸 입력 시 빨간 테두리 + 에러 메시지 제거
+  const participantNameInput = document.getElementById('participantName');
+  if (participantNameInput) {
+    participantNameInput.addEventListener('input', () => {
+      participantNameInput.style.border = "";
+      const nicknameError = document.getElementById("nicknameError");
+      if (nicknameError) nicknameError.style.display = "none";
+    });
+  }
+
+  const phoneInput = document.getElementById('phone');
+  if (phoneInput) {
+    phoneInput.addEventListener('input', () => {
+      phoneInput.style.border = "";
+      const phoneError = document.getElementById("phoneError");
+      if (phoneError) phoneError.style.display = "none";
+    });
+  }
+
+  // 성별 버튼 클릭 시 빨간 테두리 제거는 아래 이벤트 리스너에서 처리
+
   // 🔸 성별 버튼 클릭 이벤트
   document.addEventListener("click", (e) => {
     if (e.target.classList.contains("gender-btn")) {
-      // 모든 성별 버튼에서 selected 클래스 제거
+      // 모든 성별 버튼에서 selected 클래스 제거 + 빨간 테두리 제거
       document.querySelectorAll(".gender-btn").forEach(btn => {
         btn.classList.remove("selected");
+        btn.style.border = "";
       });
       
       // 클릭된 버튼에 selected 클래스 추가
@@ -69,8 +129,36 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (genderInput) {
         genderInput.value = e.target.dataset.gender;
       }
+      
+      // 에러 메시지 제거
+      const genderError = document.getElementById("genderError");
+      if (genderError) genderError.style.display = "none";
     }
   });
+
+  // S3 업로드 함수
+  async function uploadProfileToS3(file, roomId, phone) {
+    const filename = `profile/${roomId}/${phone}_${Date.now()}.jpg`;
+    const contentType = file.type || 'image/jpeg';
+    const query = `/upload-url?type=profile&roomId=${roomId}&phone=${phone}&filename=${encodeURIComponent(filename)}&contentType=${encodeURIComponent(contentType)}`;
+    const res = await callAPI(query, "GET");
+    const { uploadUrl, fileUrl } = res;
+    
+    // S3에 직접 업로드
+    const uploadResponse = await fetch(uploadUrl, { 
+      method: "PUT", 
+      body: file,
+      headers: {
+        "Content-Type": contentType
+      }
+    });
+    
+    if (!uploadResponse.ok) {
+      throw new Error(`S3 업로드 실패: ${uploadResponse.status}`);
+    }
+    
+    return fileUrl;
+  }
 
   // 🔸 참여 제출
   joinForm.addEventListener("submit", async (e) => {
@@ -79,20 +167,88 @@ document.addEventListener("DOMContentLoaded", async () => {
     const phone = document.getElementById("phone")?.value?.trim();
     const nickname = document.getElementById("participantName")?.value?.trim();
     const gender = document.getElementById("gender")?.value;
+    const profileInput = document.getElementById("profileImage");
 
     if (!selectedRoomId) {
-      resultDiv.textContent = "방을 먼저 선택해주세요.";
+      // 방 목록 영역에 빨간 테두리 + 에러 메시지
+      if (roomListDiv) {
+        roomListDiv.style.border = "2px solid #e53e3e";
+        roomListDiv.style.borderRadius = "8px";
+        roomListDiv.style.padding = "8px";
+      }
+      const roomError = document.getElementById("roomError");
+      if (roomError) roomError.style.display = "block";
       return;
     }
     if (!phone) {
-      resultDiv.textContent = "전화번호를 입력해주세요.";
+      // 전화번호 입력 필드 빨간 테두리 + 에러 메시지
+      const phoneInput = document.getElementById("phone");
+      if (phoneInput) {
+        phoneInput.style.border = "2px solid #e53e3e";
+      }
+      const phoneError = document.getElementById("phoneError");
+      if (phoneError) phoneError.style.display = "block";
       return;
     }
 
     const payload = { roomId: selectedRoomId, phone };
-    if (nickname && gender) {
+    
+    // 신규 참여자인 경우 닉네임, 성별, 프로필 사진 필수 체크
+    console.log("🔍 extraFields 상태:", extraFields?.style.display);
+    console.log("🔍 입력값:", { nickname, gender, hasFile: profileInput?.files?.length > 0 });
+    
+    if (extraFields && extraFields.style.display !== "none") {
+      if (!nickname) {
+        document.getElementById("participantName").style.border = "2px solid #e53e3e";
+        const nicknameError = document.getElementById("nicknameError");
+        if (nicknameError) nicknameError.style.display = "block";
+        return;
+      }
+      if (!gender) {
+        document.querySelectorAll(".gender-btn").forEach(btn => {
+          btn.style.border = "2px solid #e53e3e";
+        });
+        const genderError = document.getElementById("genderError");
+        if (genderError) genderError.style.display = "block";
+        return;
+      }
+      if (!profileInput || profileInput.files.length === 0) {
+        if (profileInput) {
+          profileInput.style.border = "2px solid #e53e3e";
+        }
+        const profileError = document.getElementById("profileError");
+        if (profileError) profileError.style.display = "block";
+        return;
+      }
+      
+      // 테두리 + 에러 메시지 초기화
+      document.getElementById("participantName").style.border = "";
+      document.querySelectorAll(".gender-btn").forEach(btn => {
+        btn.style.border = "";
+      });
+      if (profileInput) profileInput.style.border = "";
+      
+      const nicknameError = document.getElementById("nicknameError");
+      const genderError = document.getElementById("genderError");
+      const profileError = document.getElementById("profileError");
+      if (nicknameError) nicknameError.style.display = "none";
+      if (genderError) genderError.style.display = "none";
+      if (profileError) profileError.style.display = "none";
+      
       payload.nickname = nickname;
       payload.gender = gender;
+      
+      // 프로필 사진 업로드
+      const file = profileInput.files[0];
+      try {
+        console.log("📸 프로필 사진 업로드 중...");
+        const profileImageUrl = await uploadProfileToS3(file, selectedRoomId, phone);
+        console.log("✅ 프로필 사진 업로드 완료:", profileImageUrl);
+        payload.profileImageUrl = profileImageUrl;
+      } catch (err) {
+        console.error("프로필 사진 업로드 실패:", err);
+        return;
+      }
     }
 
     try {
@@ -101,18 +257,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (res.isNew) {
         if (extraFields) extraFields.style.display = "block";
-        resultDiv.textContent =
-          "신규 참여자입니다. 닉네임과 성별을 입력 후 다시 ‘파티 참여’를 눌러주세요.";
         return;
       }
 
       const roomId = res.roomId || selectedRoomId;
       const code = res.code || "";
       const nick = res.nickname || "";
-
-      // 🔍 미션 활성화 여부는 room.html에서 DB를 통해 직접 확인
-      // participant.js에서는 URL 파라미터 없이 방으로 이동
-      let showMissionTab = false; // room.html에서 DB 기준으로 결정됨
 
       // 페이지 이동
       const query = `room.html?roomId=${encodeURIComponent(
@@ -123,7 +273,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       window.location.href = query;
     } catch (err) {
       console.error(err);
-      resultDiv.textContent = `참여 오류: ${err.message || "알 수 없는 오류"}`;
     }
   });
 });

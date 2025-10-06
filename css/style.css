@@ -6,6 +6,16 @@
   font-style: normal;
 }
 
+/* 하트 애니메이션 */
+@keyframes float {
+  0%, 100% {
+    transform: translate(-50%, -50%) translateY(0px);
+  }
+  50% {
+    transform: translate(-50%, -50%) translateY(-10px);
+  }
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -241,7 +251,7 @@ body {
       0 12px 24px rgba(0, 0, 0, 0.1),
       0 0 20px rgba(255, 255, 255, 0.1);
   }
-  100% { 
+  100% {
     text-shadow: 
       0 4px 8px rgba(0, 0, 0, 0.3),
       0 8px 16px rgba(0, 0, 0, 0.2),
@@ -1075,7 +1085,7 @@ small {
 
 .room-input {
   flex: 1;
-  padding: 16px 20px;
+    padding: 16px 20px;
   border: 2px solid #e0e6ed;
   border-radius: 16px;
   font-size: 16px;
@@ -1208,6 +1218,8 @@ small {
 
 .admin-body .room-controls .btn-mission,
 .admin-body .room-controls .btn-bingo,
+.admin-body .room-controls .btn-vote,
+.admin-body .room-controls .btn-liar,
 .admin-body .room-controls .btn-view-submissions {
   flex: 1;
   min-width: 0;
@@ -1215,6 +1227,8 @@ small {
 
 .admin-body .btn-mission, 
 .admin-body .btn-bingo,
+.admin-body .btn-vote,
+.admin-body .btn-liar,
 .admin-body .btn-view-submissions,
 .admin-body .btn-participants, 
 .admin-body .btn-delete {
@@ -1264,6 +1278,34 @@ small {
 
 .admin-body .btn-bingo.active {
   background: linear-gradient(135deg, #ffeaa7 0%, #fdcb6e 100%);
+}
+
+.admin-body .btn-vote {
+  background: linear-gradient(135deg, #ff6b9d 0%, #ff4757 100%);
+  color: white;
+}
+
+.admin-body .btn-vote:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 107, 157, 0.4);
+}
+
+.admin-body .btn-vote.active {
+  background: linear-gradient(135deg, #ff6348 0%, #ee5a6f 100%);
+}
+
+.admin-body .btn-liar {
+  background: linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%);
+  color: white;
+}
+
+.admin-body .btn-liar:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(108, 92, 231, 0.4);
+}
+
+.admin-body .btn-liar.active {
+  background: linear-gradient(135deg, #fd79a8 0%, #e84393 100%);
 }
 
 .admin-body .btn-participants {
