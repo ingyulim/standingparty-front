@@ -65,6 +65,7 @@ const {
           nickname,
           missionId: data.missionId,
           targetCode: data.targetCode,
+          textAnswer: data.textAnswer || null,  // ✅ 텍스트 답변 포함
           completedAt: data.completedAt,
           penalty: data.penalty || false,
           imageUrl: data.imageUrl || null,  // ✅ 사진 URL 포함

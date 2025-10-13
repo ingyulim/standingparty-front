@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>주문 내역 - Standing Party</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .order-card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    
+    .order-card.completed {
+      opacity: 0.6;
+      background: #f7fafc;
+    }
+    
+    .order-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    
+    .order-status {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    
+    .order-status.pending {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    
+    .order-status.completed {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    
+    .order-info {
+      color: #4a5568;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    
+    .order-actions {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+    }
+    
+    .btn-process {
+      padding: 8px 16px;
+      background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    
+    .btn-process:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(72, 187, 120, 0.4);
+    }
+    
+    .btn-process:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #718096;
+    }
+    
+    .filter-buttons {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    
+    .filter-btn {
+      padding: 8px 16px;
+      border: 2px solid #e2e8f0;
+      background: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    
+    .filter-btn.active {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-color: #667eea;
+    }
+  </style>
+</head>
+<body>
+  <button class="btn-back" onclick="history.back()">← 뒤로가기</button>
+
+  <div class="container">
+    <h1 class="section-title">🛒 주문 내역</h1>
+    
+    <div class="filter-buttons">
+      <button class="filter-btn active" onclick="filterOrders('all')">전체</button>
+      <button class="filter-btn" onclick="filterOrders('pending')">대기중</button>
+      <button class="filter-btn" onclick="filterOrders('completed')">완료</button>
+    </div>
+    
+    <div id="orderList"></div>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script>
+    let allOrders = [];
+    let currentFilter = 'all';
+    let participantsMap = new Map(); // 전화번호 -> 닉네임 매핑
+    
+    async function fetchOrders() {
+      try {
+        const params = new URLSearchParams(location.search);
+        const roomId = params.get("roomId");
+        
+        if (!roomId) {
+          document.getElementById("orderList").innerHTML = '<div class="empty-state">방 ID가 없습니다.</div>';
+          return;
+        }
+        
+        console.log("📦 주문 내역 조회:", roomId);
+        const orders = await callAPI(`/shop/orders?roomId=${roomId}`, "GET");
+        console.log("✅ 주문 내역:", orders);
+        
+        // 참여자 정보 조회
+        console.log("👥 참여자 정보 조회:", roomId);
+        const data = await callAPI(`/participants?roomId=${roomId}`, "GET");
+        const participants = data?.participants || data || [];
+        console.log("✅ 참여자 정보:", participants);
+        
+        // 전화번호 -> 닉네임 매핑
+        participantsMap.clear();
+        if (Array.isArray(participants)) {
+          participants.forEach(p => {
+            const phone = p.phone?.S || p.phone || "";
+            const nickname = p.nickname?.S || p.nickname || phone;
+            if (phone) {
+              participantsMap.set(phone, nickname);
+            }
+          });
+        }
+        
+        allOrders = orders || [];
+        renderOrders();
+      } catch (err) {
+        console.error("주문 내역 조회 실패:", err);
+        document.getElementById("orderList").innerHTML = '<div class="empty-state">주문 내역을 불러올 수 없습니다.</div>';
+      }
+    }
+    
+    function renderOrders() {
+      const orderList = document.getElementById("orderList");
+      
+      // 필터링
+      let filteredOrders = allOrders;
+      if (currentFilter !== 'all') {
+        filteredOrders = allOrders.filter(o => o.status === currentFilter);
+      }
+      
+      // 정렬 (최신순)
+      filteredOrders.sort((a, b) => new Date(b.orderedAt) - new Date(a.orderedAt));
+      
+      if (filteredOrders.length === 0) {
+        orderList.innerHTML = '<div class="empty-state">📭<br/>주문 내역이 없습니다.</div>';
+        return;
+      }
+      
+      orderList.innerHTML = filteredOrders.map(order => {
+        const isCompleted = order.status === 'completed';
+        
+        // 날짜 파싱 개선
+        let orderDate = '알 수 없음';
+        if (order.orderedAt) {
+          const date = new Date(order.orderedAt);
+          if (!isNaN(date.getTime())) {
+            orderDate = date.toLocaleString('ko-KR', {
+              month: 'long',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit'
+            });
+          }
+        }
+        
+        let processedDate = '';
+        if (isCompleted && order.processedAt) {
+          const date = new Date(order.processedAt);
+          if (!isNaN(date.getTime())) {
+            processedDate = `✅ 처리 시간: ${date.toLocaleString('ko-KR', { 
+              month: 'long', 
+              day: 'numeric', 
+              hour: '2-digit', 
+              minute: '2-digit' 
+            })}`;
+          }
+        }
+        
+        // 닉네임 조회 (없으면 전화번호)
+        const nickname = participantsMap.get(order.phone) || order.phone || '알 수 없음';
+        
+        return `
+          <div class="order-card ${order.status}">
+            <div class="order-header">
+              <div>
+                <strong style="font-size: 16px; color: #2d3748;">${order.itemTitle || '알 수 없는 아이템'}</strong>
+                <span class="order-status ${order.status}">
+                  ${order.status === 'pending' ? '대기중' : '완료'}
+                </span>
+              </div>
+            </div>
+            <div class="order-info">
+              👤 주문자: <strong>${nickname}</strong><br/>
+              📅 주문 시간: ${orderDate}<br/>
+              ${processedDate}
+            </div>
+            ${!isCompleted ? `
+              <div class="order-actions">
+                <button class="btn-process" onclick="processOrder('${order.orderId}')">✅ 처리 완료</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+    
+    async function processOrder(orderId) {
+      if (!confirm('이 주문을 처리 완료 하시겠습니까?')) return;
+      
+      try {
+        const params = new URLSearchParams(location.search);
+        const roomId = params.get("roomId");
+        
+        console.log("✅ 주문 처리 시작:", { orderId, roomId });
+        
+        // 여러 엔드포인트 시도
+        const endpoints = [
+          "/shop/process-order",
+          "/shop/process",
+          "/orders/process",
+          "/admin/orders/process"
+        ];
+        
+        let result = null;
+        let lastError = null;
+        
+        for (const endpoint of endpoints) {
+          try {
+            console.log(`🔄 시도 중: ${endpoint}`);
+            result = await callAPI(endpoint, "POST", { roomId, orderId });
+            console.log(`✅ 성공: ${endpoint}`, result);
+            break;
+          } catch (err) {
+            console.warn(`❌ 실패: ${endpoint}`, err.message);
+            lastError = err;
+          }
+        }
+        
+        if (!result) {
+          throw lastError || new Error("모든 엔드포인트 실패");
+        }
+        
+        alert('주문이 처리되었습니다.');
+        console.log("🔄 주문 목록 새로고침 시작...");
+        await fetchOrders(); // 새로고침
+        console.log("✅ 주문 목록 새로고침 완료");
+      } catch (err) {
+        console.error("주문 처리 실패:", err);
+        alert(`주문 처리 실패: ${err.message}`);
+      }
+    }
+    
+    function filterOrders(filter) {
+      currentFilter = filter;
+      
+      // 버튼 활성화 상태 업데이트
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      event.target.classList.add('active');
+      
+      renderOrders();
+    }
+    
+    fetchOrders();
+  </script>
+</body>
+</html>
+

@@ -25,6 +25,9 @@
       <button id="bingoTabBtn" class="tab-btn" onclick="switchTab('bingo')" style="display: none">
         🎲 빙고
       </button>
+      <button id="shopTabBtn" class="tab-btn" onclick="switchTab('shop')" style="display: none">
+        🛒 상점
+      </button>
     </nav>
 
     <section id="tab-participants" class="tab-content glass-card">
@@ -72,10 +75,30 @@
           <div class="progress-fill" id="missionProgressFill"></div>
         </div>
       </div>
+      <!-- 본인 코드 푸터 -->
+      <div class="my-code-footer" id="myCodeFooter" style="position: sticky; bottom: 0; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 16px; border-radius: 12px; margin-top: 16px; text-align: center; box-shadow: 0 -2px 10px rgba(0,0,0,0.1);">
+        <div style="color: white; font-size: 14px; margin-bottom: 8px; font-weight: 600;">내 코드</div>
+        <div id="myCodeDisplay" style="font-size: 32px; font-weight: bold; color: white; letter-spacing: 12px; font-family: monospace;"></div>
+      </div>
     </section>
 
     <section id="tab-bingo" class="tab-content glass-card hidden">
       <div id="bingoGrid" class="bingo-grid"></div>
+    </section>
+
+    <section id="tab-shop" class="tab-content glass-card hidden">
+      <div class="my-points-section">
+        <h3>내 포인트</h3>
+        <div class="points-display" id="shopMyPoints">0점</div>
+      </div>
+      
+      <h3>📦 내 아이템</h3>
+      <div id="myItemList" class="list-box"></div>
+      
+      <hr style="margin: 24px 0;" />
+      
+      <h3>🛒 아이템 상점</h3>
+      <div id="shopItemList" class="list-box"></div>
     </section>
   </div>
 
@@ -92,11 +115,27 @@
         </div>
         <div class="modal-input-group">
           <label>상대방 코드</label>
-          <input type="text" id="missionModalCode" placeholder="상대방 코드를 입력하세요..." />
+          <div class="code-input-container" style="display: flex; gap: 8px; justify-content: center;">
+            <input type="text" class="code-digit" id="codeDigit1" maxlength="1" style="width: 60px; height: 60px; text-align: center; font-size: 32px; font-weight: bold; border: 3px solid #667eea; border-radius: 12px; font-family: monospace;" />
+            <input type="text" class="code-digit" id="codeDigit2" maxlength="1" style="width: 60px; height: 60px; text-align: center; font-size: 32px; font-weight: bold; border: 3px solid #667eea; border-radius: 12px; font-family: monospace;" />
+            <input type="text" class="code-digit" id="codeDigit3" maxlength="1" style="width: 60px; height: 60px; text-align: center; font-size: 32px; font-weight: bold; border: 3px solid #667eea; border-radius: 12px; font-family: monospace;" />
+            <input type="text" class="code-digit" id="codeDigit4" maxlength="1" style="width: 60px; height: 60px; text-align: center; font-size: 32px; font-weight: bold; border: 3px solid #667eea; border-radius: 12px; font-family: monospace;" />
+          </div>
         </div>
-        <div class="modal-input-group">
+        <div class="modal-input-group" id="textAnswerGroup" style="display: none;">
+          <label>답변</label>
+          <textarea id="missionModalTextAnswer" placeholder="답변을 입력하세요..." style="width: 100%; min-height: 80px; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; resize: vertical;"></textarea>
+        </div>
+        <div class="modal-input-group" id="photoGroup">
           <label>사진 첨부 (선택)</label>
-          <input type="file" id="missionModalPhoto" accept="image/*" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; width: 100%; box-sizing: border-box;" />
+          <input type="file" id="missionModalPhoto" accept="image/*" style="display: none;" />
+          <button type="button" onclick="document.getElementById('missionModalPhoto').click()"
+                  style="width: 100%; padding: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);"
+                  onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 12px rgba(102, 126, 234, 0.4)'"
+                  onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(102, 126, 234, 0.3)'">
+            📷 사진 선택하기
+          </button>
+          <div id="missionPhotoFileName" style="margin-top: 8px; text-align: center; color: #666; font-size: 13px;"></div>
           <div id="missionPhotoPreview" style="display: none; margin-top: 8px;">
             <img id="missionPhotoPreviewImg" style="max-width: 100%; border-radius: 8px;" />
           </div>

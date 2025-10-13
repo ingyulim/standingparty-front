@@ -29,6 +29,12 @@
       </div>
       <div class="form-group">
         <label>
+          <input type="checkbox" id="textAnswerRequired" />
+          📝 텍스트 답변 필요
+        </label>
+      </div>
+      <div class="form-group">
+        <label>
           <input type="checkbox" id="photoRequired" />
           📸 사진 첨부 필요
         </label>
@@ -73,6 +79,7 @@
             li.innerHTML = `
               <b>${m.title}</b> (${m.points}점)
               <br />${m.description || ""}
+              ${m.textAnswerRequired ? "<br/><em style='color: #6c5ce7;'>[📝 텍스트 답변 필요]</em>" : ""}
               ${m.photoRequired ? "<br/><em style='color: #0984e3;'>[📸 사진 필요]</em>" : ""}
               <br />
               <button onclick='editMission(${JSON.stringify(m)})'>✏️ 수정</button>
@@ -108,6 +115,7 @@
           title: document.getElementById("title").value,
           description: document.getElementById("description").value,
           points: Number(document.getElementById("points").value),
+          textAnswerRequired: document.getElementById("textAnswerRequired").checked,
           photoRequired: document.getElementById("photoRequired").checked
         };
 
@@ -142,6 +150,7 @@
       document.getElementById("title").value = m.title;
       document.getElementById("description").value = m.description;
       document.getElementById("points").value = m.points;
+      document.getElementById("textAnswerRequired").checked = !!m.textAnswerRequired;
       document.getElementById("photoRequired").checked = !!m.photoRequired;
       editing = true;
       window.scrollTo({ top: 0, behavior: "smooth" });

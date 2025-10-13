@@ -1,4 +1,4 @@
-const { DynamoDBClient, PutItemCommand, QueryCommand, DeleteItemCommand } = require("@aws-sdk/client-dynamodb");
+const { DynamoDBClient, PutItemCommand, UpdateItemCommand, QueryCommand, DeleteItemCommand } = require("@aws-sdk/client-dynamodb");
 
 const dbClient = new DynamoDBClient({ region: "ap-northeast-2" });
 const TABLE_NAME = process.env.TABLE_NAME || "StandingParty";
@@ -12,17 +12,20 @@ exports.handler = async (event) => {
       return { statusCode: 400, body: JSON.stringify({ message: "roomId and expiresAt are required" }) };
     }
 
-    // 1. Set VOTE_META
-    const putCommand = new PutItemCommand({
+    // 1. Set METADATA (다른 메타데이터들과 통일) - UpdateItem으로 기존 필드 보존
+    const updateCommand = new UpdateItemCommand({
       TableName: TABLE_NAME,
-      Item: {
+      Key: {
         PK: { S: `ROOM#${roomId}` },
-        SK: { S: "VOTE_META" },
-        voteActive: { BOOL: true },
-        expiresAt: { S: expiresAt }
+        SK: { S: "METADATA" }
+      },
+      UpdateExpression: "SET voteActive = :voteActive, expiresAt = :expiresAt",
+      ExpressionAttributeValues: {
+        ":voteActive": { BOOL: true },
+        ":expiresAt": { S: expiresAt }
       }
     });
-    await dbClient.send(putCommand);
+    await dbClient.send(updateCommand);
 
     // 2. Delete all VOTE#{from}#{to} and LIAR#{phone}
     const queryCommand = new QueryCommand({

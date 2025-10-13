@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>미션 제출 내역 - Standing Party</title>
   <link rel="stylesheet" href="css/style.css" />
+  <style>
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
 </head>
 <body class="admin-body">
   <!-- 로그인 화면 -->
@@ -23,10 +29,14 @@
   <div id="adminMain" class="admin-container" style="display: none;">
     <button class="btn-back" onclick="location.href='admin.html'">← 관리자 홈으로</button>
     
-    <div class="container">
+    <div class="container" style="max-width: 900px; margin: 0 auto; padding: 20px;">
       <h1 class="section-title">🎯 미션 제출 내역</h1>
       
-      <div id="submissionList" style="padding: 16px; background: white; border-radius: 12px;">로딩 중...</div>
+      <div id="loadingIndicator" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px; background: white; border-radius: 12px;">
+        <div style="width: 50px; height: 50px; border: 4px solid #e2e8f0; border-top: 4px solid #667eea; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+        <p style="margin-top: 20px; color: #4a5568; font-weight: 600;">데이터 불러오는 중...</p>
+      </div>
+      <div id="submissionList" style="padding: 16px; background: white; border-radius: 12px; display: none;"></div>
     </div>
   </div>
 
@@ -74,18 +84,78 @@
       loadSubmissions();
     }
 
+    // 한국 시간 변환 함수
+    function formatKoreanTime(isoString) {
+      if (!isoString) return "-";
+      
+      try {
+        const date = new Date(isoString);
+        if (isNaN(date.getTime())) return "-";
+        
+        // 한국 시간으로 변환 (UTC+9)
+        const koreanTime = new Date(date.getTime() + (9 * 60 * 60 * 1000));
+        
+        const year = koreanTime.getUTCFullYear();
+        const month = String(koreanTime.getUTCMonth() + 1).padStart(2, '0');
+        const day = String(koreanTime.getUTCDate()).padStart(2, '0');
+        const hours = String(koreanTime.getUTCHours()).padStart(2, '0');
+        const minutes = String(koreanTime.getUTCMinutes()).padStart(2, '0');
+        const seconds = String(koreanTime.getUTCSeconds()).padStart(2, '0');
+        
+        return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+      } catch (err) {
+        console.error("시간 변환 실패:", err);
+        return "-";
+      }
+    }
+
     async function loadSubmissions() {
+      // 로딩 표시
+      const loadingIndicator = document.getElementById("loadingIndicator");
+      const submissionList = document.getElementById("submissionList");
+      
+      if (loadingIndicator) loadingIndicator.style.display = 'flex';
+      if (submissionList) submissionList.style.display = 'none';
+      
       try {
         // 1. 먼저 모든 글로벌 미션 가져오기
         const missionsRes = await callAPI(`/admin/missions`, "GET");
         const missions = Array.isArray(missionsRes) ? missionsRes : [];
         
         if (missions.length === 0) {
-          document.getElementById("submissionList").innerHTML = "<p style='color: #999; text-align: center; padding: 20px;'>등록된 미션이 없습니다.</p>";
+          if (loadingIndicator) loadingIndicator.style.display = 'none';
+          if (submissionList) submissionList.style.display = 'block';
+          submissionList.innerHTML = "<p style='color: #999; text-align: center; padding: 20px;'>등록된 미션이 없습니다.</p>";
           return;
         }
 
-        // 2. 각 미션별로 제출 내역 조회
+        // 2. 참여자 정보 가져오기 (닉네임, 프로필 사진 매핑용)
+        const participantsRes = await callAPI(`/participants?roomId=${roomId}`, "GET");
+        const participants = participantsRes?.participants || participantsRes || [];
+        
+        // 코드 -> 참여자 정보 맵 생성
+        const participantMap = {};
+        participants.forEach(p => {
+          const code = p.code?.S || p.code;
+          participantMap[code] = {
+            nickname: p.nickname?.S || p.nickname || "(닉네임 없음)",
+            phone: p.phone?.S || p.phone,
+            profileImageUrl: p.profileImageUrl?.S || p.profileImageUrl || null
+          };
+        });
+        
+        // 전화번호 -> 참여자 정보 맵 생성
+        const phoneMap = {};
+        participants.forEach(p => {
+          const phone = p.phone?.S || p.phone;
+          phoneMap[phone] = {
+            code: p.code?.S || p.code,
+            nickname: p.nickname?.S || p.nickname || "(닉네임 없음)",
+            profileImageUrl: p.profileImageUrl?.S || p.profileImageUrl || null
+          };
+        });
+        
+        // 3. 각 미션별로 제출 내역 조회
         const allSubmissions = [];
         for (const mission of missions) {
           try {
@@ -108,6 +178,8 @@
         container.innerHTML = "";
 
         if (allSubmissions.length === 0) {
+          if (loadingIndicator) loadingIndicator.style.display = 'none';
+          if (submissionList) submissionList.style.display = 'block';
           container.innerHTML = "<p style='color: #999; text-align: center; padding: 20px;'>제출 내역이 없습니다.</p>";
           return;
         }
@@ -120,12 +192,32 @@
           card.style.cssText = "margin-bottom: 16px; padding: 16px; background: #f7fafc; border-radius: 8px; border: 1px solid #e2e8f0;";
 
           const imageUrl = sub.imageUrl ? encodeURI(sub.imageUrl) : null;
+          
+          // 제출자 정보
+          const submitter = phoneMap[sub.phone] || {};
+          const submitterNickname = sub.nickname || submitter.nickname || "(닉네임 없음)";
+          const submitterProfileUrl = submitter.profileImageUrl;
+          
+          // 상대방 정보
+          const target = participantMap[sub.targetCode] || {};
+          const targetNickname = target.nickname || "(닉네임 없음)";
+          const targetProfileUrl = target.profileImageUrl;
 
           card.innerHTML = `
-            <strong style="font-size: 16px; color: #2d3748;">${sub.nickname || "(닉네임 없음)"}</strong><br/>
+            <div style="display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 12px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                ${submitterProfileUrl ? `<img src="${encodeURI(submitterProfileUrl)}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; box-shadow: 0 2px 4px rgba(0,0,0,0.2);" alt="프로필">` : `<div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); display: flex; align-items: center; justify-content: center; font-size: 18px; color: white; font-weight: bold;">${submitterNickname.charAt(0)}</div>`}
+                <strong style="font-size: 16px; color: #2d3748;">${submitterNickname}</strong>
+              </div>
+              <div style="font-size: 20px; color: #cbd5e0;">→</div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <strong style="font-size: 16px; color: #2d3748;">${targetNickname}</strong>
+                ${targetProfileUrl ? `<img src="${encodeURI(targetProfileUrl)}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; box-shadow: 0 2px 4px rgba(0,0,0,0.2);" alt="프로필">` : `<div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); display: flex; align-items: center; justify-content: center; font-size: 18px; color: white; font-weight: bold;">${targetNickname.charAt(0)}</div>`}
+              </div>
+            </div>
             <span style="color: #4a5568;">🎯 미션: ${sub.missionTitle || sub.missionId || "-"}</span><br/>
-            <span style="color: #718096;">🧩 상대: ${sub.targetCode || "-"}</span><br/>
-            <span style="color: #4a5568;">⏰ ${sub.completedAt || "-"}</span><br/>
+            ${sub.textAnswer ? `<div style="margin-top: 8px; padding: 12px; background: #edf2f7; border-radius: 6px; border-left: 3px solid #667eea;"><strong style="color: #667eea;">📝 답변:</strong><br/><span style="color: #2d3748; white-space: pre-wrap;">${sub.textAnswer}</span></div>` : ""}
+            <span style="color: #4a5568;">⏰ ${formatKoreanTime(sub.completedAt) || "-"}</span><br/>
             ${imageUrl ? `<img src="${imageUrl}" style="max-width: 150px; width: auto; height: auto; display: block; margin-top: 12px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'" onclick="openImageModal('${imageUrl}')" onerror="this.style.display='none';">` : ""}
           `;
 
@@ -138,9 +230,20 @@
           card.appendChild(deleteBtn);
           container.appendChild(card);
         });
+        
+        // 로딩 숨기고 목록 표시
+        if (loadingIndicator) loadingIndicator.style.display = 'none';
+        if (submissionList) submissionList.style.display = 'block';
+        
       } catch (err) {
         console.error("제출 내역 로딩 실패", err);
-        document.getElementById("submissionList").innerHTML = `<p style='color: #e53e3e; text-align: center; padding: 20px;'>❌ 오류 발생: ${err.message}</p>`;
+        
+        // 로딩 숨기고 에러 표시
+        if (loadingIndicator) loadingIndicator.style.display = 'none';
+        if (submissionList) {
+          submissionList.style.display = 'block';
+          submissionList.innerHTML = `<p style='color: #e53e3e; text-align: center; padding: 20px;'>❌ 오류 발생: ${err.message}</p>`;
+        }
       }
     }
 

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>아이템 관리 - Standing Party</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="admin-body">
+  <!-- 로그인 화면 -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-container">
+      <h1 class="login-title">관리자 인증</h1>
+      <form id="loginForm" class="login-form">
+        <input type="password" id="adminPassword" placeholder="관리자 비밀번호" required class="password-input"/>
+        <button type="submit" class="btn-login">로그인</button>
+      </form>
+      <div id="loginError" class="error-message"></div>
+    </div>
+  </div>
+
+  <!-- 관리자 메인 화면 -->
+  <div id="adminMain" class="admin-container" style="display: none;">
+    <button class="btn-back" onclick="location.href='admin.html'">← 관리자 홈으로</button>
+
+    <div class="container" style="max-width: 800px; margin: 0 auto; padding: 20px;">
+      <h1 class="section-title">🛒 아이템 관리</h1>
+
+      <form id="itemForm" onsubmit="saveItem(); return false;" style="background: white; padding: 24px; border-radius: 12px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+        <input type="hidden" id="itemId" />
+
+        <div class="form-group">
+          <label for="title" style="color: #2d3748; font-weight: 600; margin-bottom: 8px; display: block;">아이템 이름</label>
+          <input type="text" id="title" required style="width: 100%; padding: 10px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 14px;" />
+        </div>
+        <div class="form-group">
+          <label for="description" style="color: #2d3748; font-weight: 600; margin-bottom: 8px; display: block;">설명</label>
+          <textarea id="description" style="width: 100%; padding: 10px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 14px; min-height: 80px;"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="price" style="color: #2d3748; font-weight: 600; margin-bottom: 8px; display: block;">필요 포인트</label>
+          <input type="number" id="price" required min="0" style="width: 100%; padding: 10px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 14px;" />
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: center;">
+          <button type="submit" id="saveBtn" class="btn btn-primary" style="padding: 12px 24px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer;">💾 저장</button>
+          <button type="button" id="cancelBtn" class="btn btn-secondary" onclick="cancelEdit()" style="display: none; padding: 12px 24px; background: #e2e8f0; color: #4a5568; border: none; border-radius: 8px; font-weight: bold; cursor: pointer;">취소</button>
+        </div>
+      </form>
+
+      <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 32px 0;" />
+
+      <h2 style="margin-bottom: 16px; color: #2d3748;">📋 등록된 아이템 목록</h2>
+      <ul id="itemList" style="list-style: none; padding: 0; background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);"></ul>
+      
+    </div>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script>
+    function checkLoginStatus() {
+      const isLoggedIn = localStorage.getItem('adminLoggedIn') === 'true';
+      document.getElementById('loginScreen').style.setProperty('display', isLoggedIn ? 'none' : 'block', 'important');
+      document.getElementById('adminMain').style.setProperty('display', isLoggedIn ? 'block' : 'none', 'important');
+    }
+
+    async function handleLogin(event) {
+      event.preventDefault();
+      const password = document.getElementById('adminPassword').value;
+      try {
+        const res = await fetch('https://ul4jxnpezi.execute-api.ap-northeast-2.amazonaws.com/admin/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password })
+        });
+        const result = await res.json();
+        if (result.success) {
+          localStorage.setItem('adminLoggedIn', 'true');
+          checkLoginStatus();
+          document.getElementById('loginError').textContent = '';
+          fetchItems();
+        } else {
+          document.getElementById('loginError').textContent = '비밀번호가 틀렸습니다.';
+        }
+      } catch (err) {
+        document.getElementById('loginError').textContent = '로그인 중 오류가 발생했습니다.';
+      }
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', handleLogin);
+    checkLoginStatus();
+
+    // 아이템 관리는 전역이므로 roomId 불필요
+    const isLoggedIn = localStorage.getItem('adminLoggedIn') === 'true';
+    if (isLoggedIn) {
+      fetchItems();
+    }
+
+    async function fetchItems() {
+      try {
+        const items = await callAPI("/shop/items", "GET");
+        const listEl = document.getElementById("itemList");
+        listEl.innerHTML = "";
+
+        if (!Array.isArray(items) || items.length === 0) {
+          listEl.innerHTML = "<li>등록된 아이템이 없습니다.</li>";
+          return;
+        }
+
+        items.forEach((item, index) => {
+          const li = document.createElement("li");
+          li.style.cssText = "padding: 16px; margin-bottom: 16px; background: #f7fafc; border-radius: 8px; border: 1px solid #e2e8f0;";
+          li.innerHTML = `
+            <div style="margin-bottom: 12px;">
+              <strong style="font-size: 16px; color: #2d3748;">${index + 1}. ${item.title}</strong>
+              <span style="color: #667eea; font-weight: bold; margin-left: 12px;">${item.price}P</span>
+            </div>
+            <p style="color: #4a5568; font-size: 14px; margin: 8px 0;">${item.description || "설명 없음"}</p>
+            <div style="display: flex; gap: 8px; margin-top: 12px; justify-content: center;">
+              <button onclick='editItem(${JSON.stringify(item)})' style="padding: 8px 16px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;">✏️ 수정</button>
+              <button onclick='deleteItem("${item.itemId}")' style="padding: 8px 16px; background: linear-gradient(135deg, #f56565 0%, #e53e3e 100%); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;">🗑 삭제</button>
+            </div>
+          `;
+          listEl.appendChild(li);
+        });
+      } catch (err) {
+        console.error("아이템 목록 조회 실패:", err);
+      }
+    }
+
+    async function saveItem() {
+      try {
+        const itemIdInput = document.getElementById("itemId");
+        let itemId = itemIdInput.value;
+
+        if (!itemId) {
+          itemId = `item-${Date.now()}`;
+        }
+
+        const data = {
+          itemId,
+          title: document.getElementById("title").value,
+          description: document.getElementById("description").value,
+          price: Number(document.getElementById("price").value)
+        };
+
+        console.log("💾 아이템 저장 시도:", data);
+        await callAPI("/shop/item", "POST", data);
+        alert("저장되었습니다.");
+        document.getElementById("itemForm").reset();
+        itemIdInput.value = "";
+        
+        // 버튼을 저장 모드로 되돌리기
+        document.getElementById("saveBtn").textContent = "💾 저장";
+        document.getElementById("cancelBtn").style.display = "none";
+        
+        fetchItems();
+      } catch (err) {
+        console.error("❌ 아이템 저장 실패:", err);
+        alert(`저장 실패: ${err.message}`);
+      }
+    }
+
+    async function deleteItem(itemId) {
+      if (!confirm("정말 삭제하시겠습니까?")) return;
+      try {
+        console.log("🗑 아이템 삭제 시도:", itemId);
+        await callAPI(`/shop/item/${itemId}`, "DELETE");
+        alert("삭제되었습니다.");
+        fetchItems();
+      } catch (err) {
+        console.error("❌ 아이템 삭제 실패:", err);
+        alert(`삭제 실패: ${err.message}`);
+      }
+    }
+
+    function editItem(item) {
+      document.getElementById("itemId").value = item.itemId;
+      document.getElementById("title").value = item.title;
+      document.getElementById("description").value = item.description;
+      document.getElementById("price").value = item.price;
+      
+      // 수정 모드로 버튼 변경
+      document.getElementById("saveBtn").textContent = "✏️ 수정";
+      document.getElementById("cancelBtn").style.display = "block";
+      
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function cancelEdit() {
+      document.getElementById("itemForm").reset();
+      document.getElementById("itemId").value = "";
+      
+      // 저장 모드로 버튼 변경
+      document.getElementById("saveBtn").textContent = "💾 저장";
+      document.getElementById("cancelBtn").style.display = "none";
+    }
+
+  </script>
+</body>
+</html>
+

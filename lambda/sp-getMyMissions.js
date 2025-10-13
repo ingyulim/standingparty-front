@@ -94,7 +94,8 @@ exports.handler = async (event) => {
         points: Number(m.points?.N || 0),
         done: submitInfo ? true : false,
         imageUrl: submitInfo?.imageUrl || null,
-        photoRequired: m.photoRequired?.BOOL || false // ✅ 추가됨
+        textAnswerRequired: m.textAnswerRequired?.BOOL || false,
+        photoRequired: m.photoRequired?.BOOL || false
       };
     });
 

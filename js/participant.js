@@ -61,6 +61,69 @@ document.addEventListener("DOMContentLoaded", async () => {
     roomListDiv.textContent = "방 목록을 불러오는 중 오류가 발생했습니다.";
   }
 
+  // 방 목록 새로고침 함수
+  async function refreshRoomList() {
+    try {
+      const rooms = await callAPI("/rooms", "GET");
+      roomListDiv.innerHTML = "";
+
+      if (!Array.isArray(rooms) || rooms.length === 0) {
+        roomListDiv.innerHTML = `<p>현재 공개된 방이 없습니다.</p>`;
+        return;
+      }
+
+      const currentSelectedRoomId = selectedRoomId;
+
+      rooms.forEach((item) => {
+        const pk = get(item, "PK");
+        const id = get(item, "id") || stripRoomPrefix(pk) || "";
+        const title = get(item, "title") || get(item, "name") || "제목없음";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "room-item";
+        btn.dataset.id = id;
+        btn.textContent = title;
+
+        // 이전에 선택했던 방이면 다시 선택 상태로
+        if (id === currentSelectedRoomId) {
+          btn.classList.add("selected");
+        }
+
+        btn.onclick = () => {
+          selectedRoomId = id;
+          document.querySelectorAll(".room-item").forEach((b) => b.classList.remove("selected"));
+          btn.classList.add("selected");
+          
+          if (roomListDiv) {
+            roomListDiv.style.border = "";
+            roomListDiv.style.padding = "";
+          }
+          const roomError = document.getElementById("roomError");
+          if (roomError) roomError.style.display = "none";
+        };
+
+        roomListDiv.appendChild(btn);
+      });
+    } catch (err) {
+      console.error("방 목록 새로고침 실패:", err);
+    }
+  }
+
+  // 30초마다 방 목록 폴링
+  setInterval(() => {
+    console.log("🔄 참여자 페이지 폴링: 방 목록 업데이트 중...");
+    refreshRoomList();
+  }, 30000);
+
+  // 탭 포커스 시 즉시 새로고침
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      console.log("👀 참여자 페이지 탭 포커스 - 방 목록 새로고침");
+      refreshRoomList();
+    }
+  });
+
   // 🔸 프로필 사진 미리보기
   const profileInput = document.getElementById('profileImage');
   if (profileInput) {

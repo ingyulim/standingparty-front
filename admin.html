@@ -39,6 +39,7 @@
       <button class="admin-tab active" onclick="switchAdminTab('rooms')">방 관리</button>
       <button class="admin-tab" onclick="location.href='admin-missions.html'">미션 관리</button>
       <button class="admin-tab" onclick="location.href='admin-bingo.html'">빙고 관리</button>
+      <button class="admin-tab" onclick="location.href='admin-shop.html'">아이템 관리</button>
     </nav>
 
     <!-- 메인 컨텐츠 -->
@@ -63,6 +64,65 @@
         <div id="roomList" class="rooms-grid"></div>
       </section>
     </main>
+  </div>
+
+  <!-- 포인트 조정 모달 -->
+  <div id="pointsModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center;">
+    <div style="background: white; border-radius: 16px; padding: 32px; max-width: 400px; width: 90%; box-shadow: 0 10px 40px rgba(0,0,0,0.3);">
+      <h3 style="margin: 0 0 20px 0; font-size: 20px; color: #2d3748;">💰 포인트 증감</h3>
+      <p style="margin: 0 0 20px 0; color: #4a5568;">
+        <strong id="modalNickname"></strong>님의 포인트를 얼마나 증감시킬까요?
+      </p>
+      
+      <div style="margin-bottom: 20px;">
+        <label style="display: block; color: #4a5568; margin-bottom: 8px; font-weight: 600;">증감할 포인트</label>
+        <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+          <button onclick="setAdjustment(-50)" style="flex: 1; padding: 12px; border: 2px solid #e53e3e; color: #e53e3e; background: white; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s;" class="adjust-btn">-50</button>
+          <button onclick="setAdjustment(-10)" style="flex: 1; padding: 12px; border: 2px solid #e53e3e; color: #e53e3e; background: white; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s;" class="adjust-btn">-10</button>
+          <button onclick="setAdjustment(-5)" style="flex: 1; padding: 12px; border: 2px solid #e53e3e; color: #e53e3e; background: white; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s;" class="adjust-btn">-5</button>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button onclick="setAdjustment(+5)" style="flex: 1; padding: 12px; border: 2px solid #48bb78; color: #48bb78; background: white; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s;" class="adjust-btn">+5</button>
+          <button onclick="setAdjustment(+10)" style="flex: 1; padding: 12px; border: 2px solid #48bb78; color: #48bb78; background: white; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s;" class="adjust-btn">+10</button>
+          <button onclick="setAdjustment(+50)" style="flex: 1; padding: 12px; border: 2px solid #48bb78; color: #48bb78; background: white; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s;" class="adjust-btn">+50</button>
+        </div>
+      </div>
+      
+      <div style="margin-bottom: 20px;">
+        <label style="display: block; color: #4a5568; margin-bottom: 8px; font-weight: 600;">직접 입력</label>
+        <input type="number" id="customAdjustment" placeholder="예: +10, -5" oninput="updateAdjustment()" style="width: 100%; padding: 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 16px;" />
+      </div>
+      
+      <div id="previewSection" style="display: none; background: #f0f9ff; padding: 16px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #3b82f6;">
+        <div style="color: #1e40af; font-size: 16px; font-weight: 600;" id="previewText"></div>
+      </div>
+      
+      <div style="display: flex; gap: 10px;">
+        <button onclick="applyAdjustment()" style="flex: 1; padding: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 16px;">적용</button>
+        <button onclick="closePointsModal()" style="flex: 1; padding: 12px; background: #e2e8f0; color: #4a5568; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 16px;">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 투표 시간 설정 모달 -->
+  <div id="voteTimeModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center;">
+    <div style="background: white; border-radius: 16px; padding: 32px; max-width: 400px; width: 90%; box-shadow: 0 10px 40px rgba(0,0,0,0.3);">
+      <h3 style="margin: 0 0 20px 0; font-size: 20px; color: #2d3748;">💝 투표 시간 설정</h3>
+      <p style="margin: 0 0 20px 0; color: #4a5568;">
+        투표 제한 시간을 설정하세요
+      </p>
+      <div style="margin-bottom: 20px;">
+        <label style="display: block; color: #4a5568; margin-bottom: 8px; font-weight: 600;">제한 시간 (분)</label>
+        <input type="number" id="voteTimeInput" value="20" min="1" max="120" style="width: 100%; padding: 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 16px;" />
+      </div>
+      <div style="background: #fff5f5; padding: 12px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #e53e3e;">
+        <p style="margin: 0; color: #c53030; font-size: 14px;">⚠️ 투표를 활성화하면 이전 투표 기록이 모두 초기화됩니다.</p>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button onclick="confirmVoteActivation()" style="flex: 1; padding: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 16px;">활성화</button>
+        <button onclick="closeVoteTimeModal()" style="flex: 1; padding: 12px; background: #e2e8f0; color: #4a5568; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 16px;">취소</button>
+      </div>
+    </div>
   </div>
 
   <script src="js/common.js"></script>

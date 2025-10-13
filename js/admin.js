@@ -167,15 +167,22 @@ async function createRoom() {
   }
 
   // 버튼에서 미션 토글 (현재 상태를 버튼 data에서 읽어옴)
-  function toggleMissionFromButton(button) {
-    const roomId = button.dataset.roomId;
-    const currentState = button.dataset.currentState === 'true';
+  function toggleMissionFromButton(element) {
+    const roomId = element.dataset.roomId;
+    const currentState = element.dataset.currentState === 'true';
     const newState = !currentState;
 
-    // 버튼의 현재 상태를 즉시 업데이트
-    button.dataset.currentState = newState;
-    button.textContent = newState ? '미션 비활성화' : '미션 활성화';
-    button.classList.toggle('active', newState);
+    // 토글 스위치 상태 업데이트
+    element.dataset.currentState = newState;
+    element.classList.toggle('active', newState);
+    
+    // 상태 텍스트 업데이트 (토글 스위치 옆의 ON/OFF)
+    const statusSpan = element.nextElementSibling;
+    if (statusSpan && statusSpan.classList.contains('toggle-status')) {
+      statusSpan.textContent = newState ? 'ON' : 'OFF';
+      statusSpan.classList.toggle('active', newState);
+      statusSpan.classList.toggle('inactive', !newState);
+    }
 
     // API 호출
     toggleMission(roomId, newState);
@@ -202,15 +209,22 @@ async function createRoom() {
   }
 
   // 빙고 토글 버튼에서 호출
-  function toggleBingoFromButton(button) {
-    const roomId = button.dataset.roomId;
-    const currentState = button.dataset.currentState === 'true';
+  function toggleBingoFromButton(element) {
+    const roomId = element.dataset.roomId;
+    const currentState = element.dataset.currentState === 'true';
     const newState = !currentState;
 
-    // 버튼의 현재 상태를 즉시 업데이트
-    button.dataset.currentState = newState;
-    button.textContent = newState ? '빙고 비활성화' : '빙고 활성화';
-    button.classList.toggle('active', newState);
+    // 토글 스위치 상태 업데이트
+    element.dataset.currentState = newState;
+    element.classList.toggle('active', newState);
+    
+    // 상태 텍스트 업데이트
+    const statusSpan = element.nextElementSibling;
+    if (statusSpan && statusSpan.classList.contains('toggle-status')) {
+      statusSpan.textContent = newState ? 'ON' : 'OFF';
+      statusSpan.classList.toggle('active', newState);
+      statusSpan.classList.toggle('inactive', !newState);
+    }
 
     // API 호출
     toggleBingo(roomId, newState);
@@ -239,31 +253,67 @@ async function createRoom() {
   }
 
   // 투표 활성화/비활성화 토글 (버튼에서 호출)
-  function toggleVoteFromButton(button) {
-    const roomId = button.dataset.roomId;
-    const currentState = button.dataset.currentState === 'true';
+  function toggleVoteFromButton(element) {
+    const roomId = element.dataset.roomId;
+    const currentState = element.dataset.currentState === 'true';
     const newState = !currentState;
 
-    // 버튼의 현재 상태를 즉시 업데이트
-    button.dataset.currentState = newState;
-    button.textContent = newState ? '투표 비활성화' : '투표 활성화';
-    button.classList.toggle('active', newState);
-
-    // API 호출
-    toggleVote(roomId, newState);
+    if (newState) {
+      // 활성화 시 모달 열기
+      openVoteTimeModal(roomId);
+    } else {
+      // 투표 진행 중에는 비활성화 불가 (마감될 때까지 대기)
+      showToast("⏰ 투표가 진행 중입니다. 마감 시간까지 기다려주세요.", "error");
+      return;
+    }
   }
 
-  async function toggleVote(roomId, isActive) {
+  // 투표 시간 설정 모달 관련 변수
+  let currentVoteRoomId = null;
+
+  // 투표 시간 모달 열기
+  window.openVoteTimeModal = function(roomId) {
+    console.log("openVoteTimeModal 호출, roomId:", roomId);
+    currentVoteRoomId = roomId;
+    document.getElementById('voteTimeInput').value = '20';
+    document.getElementById('voteTimeModal').style.display = 'flex';
+  }
+
+  // 투표 시간 모달 닫기
+  window.closeVoteTimeModal = function() {
+    document.getElementById('voteTimeModal').style.display = 'none';
+    currentVoteRoomId = null;
+  }
+
+  // 투표 활성화 확인
+  window.confirmVoteActivation = async function() {
+    console.log("confirmVoteActivation 호출, currentVoteRoomId:", currentVoteRoomId);
+    
+    if (!currentVoteRoomId) {
+      showToast("방 정보를 찾을 수 없습니다. 다시 시도해주세요.", "error");
+      closeVoteTimeModal();
+      return;
+    }
+    
+    const minutes = parseInt(document.getElementById('voteTimeInput').value);
+    if (isNaN(minutes) || minutes < 1) {
+      showToast("올바른 시간을 입력하세요 (최소 1분)", "error");
+      return;
+    }
+
+    // roomId를 먼저 저장하고 모달을 닫음 (closeVoteTimeModal이 currentVoteRoomId를 null로 만들기 때문)
+    const roomId = currentVoteRoomId;
+    closeVoteTimeModal();
+    await toggleVote(roomId, true, minutes);
+  }
+
+  async function toggleVote(roomId, isActive, minutes = null) {
     try {
       console.log(`투표 토글: roomId=${roomId}, isActive=${isActive}`);
       
       let expiresAt = null;
       if (isActive) {
         // 투표 활성화 시 먼저 리셋 (이전 투표 기록 삭제)
-        if (!confirm('투표를 활성화하면 이전 투표 기록이 모두 초기화됩니다.\n계속하시겠습니까?')) {
-          return;
-        }
-        
         try {
           await callAPI("/vote/reset", "POST", { roomId });
           console.log("✅ 이전 투표 리셋 완료");
@@ -271,12 +321,9 @@ async function createRoom() {
           console.warn("투표 리셋 실패 (무시하고 계속)", resetErr);
         }
         
-        // 투표 활성화 시 제한시간 설정 (예: 30분)
-        const minutes = prompt("투표 제한시간을 입력하세요 (분):", "30");
-        if (minutes === null) return; // 취소
-        
+        // 투표 활성화 시 제한시간 설정
         const expireTime = new Date();
-        expireTime.setMinutes(expireTime.getMinutes() + parseInt(minutes || 30));
+        expireTime.setMinutes(expireTime.getMinutes() + parseInt(minutes || 20));
         expiresAt = expireTime.toISOString();
       }
       
@@ -290,15 +337,41 @@ async function createRoom() {
 
       showToast(`투표 ${isActive ? "활성화" : "비활성화"}되었습니다`, "success");
       
+      // 토글 스위치 UI 업데이트
+      const toggleSwitch = document.getElementById(`voteBtn-${roomId}`);
+      const statusSpan = document.getElementById(`voteStatus-${roomId}`);
+      
+      if (toggleSwitch) {
+        toggleSwitch.dataset.currentState = String(isActive);
+        if (isActive) {
+          toggleSwitch.classList.add('active');
+          // 투표 진행 중에는 클릭 불가
+          toggleSwitch.style.opacity = '0.7';
+          toggleSwitch.style.cursor = 'not-allowed';
+        } else {
+          toggleSwitch.classList.remove('active');
+          // 비활성화 시 다시 클릭 가능
+          toggleSwitch.style.opacity = '1';
+          toggleSwitch.style.cursor = 'pointer';
+        }
+      }
+      
+      if (statusSpan) {
+        statusSpan.textContent = isActive ? 'ON' : 'OFF';
+        statusSpan.classList.toggle('active', isActive);
+        statusSpan.classList.toggle('inactive', !isActive);
+      }
+      
       if (isActive && expiresAt) {
         // 투표 활성화 시 즉시 카운트다운 시작
         const expiresDate = new Date(expiresAt);
         startAdminVoteCountdown(roomId, expiresDate);
       } else {
-        // 방 목록 새로고침
-        setTimeout(() => {
-          fetchRooms();
-        }, 500);
+        // 카운트다운 제거
+        const countdownSpan = document.getElementById(`voteCountdown-${roomId}`);
+        if (countdownSpan) {
+          countdownSpan.textContent = '';
+        }
       }
     } catch (err) {
       console.error("투표 활성화 오류:", err);
@@ -308,15 +381,22 @@ async function createRoom() {
 
 
   // 라이어 게임 활성화/비활성화 토글 (버튼에서 호출)
-  function toggleLiarFromButton(button) {
-    const roomId = button.dataset.roomId;
-    const currentState = button.dataset.currentState === 'true';
+  function toggleLiarFromButton(element) {
+    const roomId = element.dataset.roomId;
+    const currentState = element.dataset.currentState === 'true';
     const newState = !currentState;
 
-    // 버튼의 현재 상태를 즉시 업데이트
-    button.dataset.currentState = newState;
-    button.textContent = newState ? '라이어 비활성화' : '라이어 활성화';
-    button.classList.toggle('active', newState);
+    // 토글 스위치 상태 업데이트
+    element.dataset.currentState = newState;
+    element.classList.toggle('active', newState);
+    
+    // 상태 텍스트 업데이트
+    const statusSpan = element.nextElementSibling;
+    if (statusSpan && statusSpan.classList.contains('toggle-status')) {
+      statusSpan.textContent = newState ? 'ON' : 'OFF';
+      statusSpan.classList.toggle('active', newState);
+      statusSpan.classList.toggle('inactive', !newState);
+    }
 
     // API 호출
     toggleLiar(roomId, newState);
@@ -345,6 +425,48 @@ async function createRoom() {
     }
   }
 
+  // 상점 활성화/비활성화 (토글에서 호출)
+  window.toggleShopFromButton = async function(element) {
+    const roomId = element.dataset.roomId;
+    const currentState = element.dataset.currentState === "true";
+    const newState = !currentState;
+
+    // 토글 스위치 상태 업데이트
+    element.dataset.currentState = newState;
+    element.classList.toggle("active", newState);
+    
+    // 상태 텍스트 업데이트
+    const statusSpan = element.nextElementSibling;
+    if (statusSpan && statusSpan.classList.contains('toggle-status')) {
+      statusSpan.textContent = newState ? 'ON' : 'OFF';
+      statusSpan.classList.toggle('active', newState);
+      statusSpan.classList.toggle('inactive', !newState);
+    }
+    
+    await toggleShop(roomId, newState);
+  };
+
+  // 상점 활성화/비활성화
+  async function toggleShop(roomId, isActive) {
+    try {
+      const response = await callAPI("/shop/activate", "POST", {
+        roomId,
+        shopActive: isActive
+      });
+      console.log("상점 토글 응답:", response);
+
+      // 방 목록 새로고침하여 최신 상태 반영
+      setTimeout(() => {
+        fetchRooms();
+      }, 500);
+
+      showToast(`상점 ${isActive ? "활성화" : "비활성화"}되었습니다`, "success");
+    } catch (err) {
+      console.error("상점 활성화 오류:", err);
+      showToast("상점 활성화 오류: " + err.message, "error");
+    }
+  }
+
   // 투표 메타 정보 가져와서 카운트다운 시작
   async function loadVoteMetaAndStartCountdown(roomId) {
     try {
@@ -357,13 +479,25 @@ async function createRoom() {
           // 아직 마감 안됨 - 카운트다운 시작
           startAdminVoteCountdown(roomId, expiresDate);
         } else {
-          // 이미 마감됨
-          const btn = document.getElementById(`voteBtn-${roomId}`);
-          if (btn) {
-            btn.textContent = '🔒 투표 마감됨';
-            btn.disabled = true;
-            btn.style.opacity = '0.6';
-            btn.style.cursor = 'not-allowed';
+          // 이미 마감됨 - 토글 OFF 상태로
+          const toggleSwitch = document.getElementById(`voteBtn-${roomId}`);
+          const statusSpan = document.getElementById(`voteStatus-${roomId}`);
+          const countdownSpan = document.getElementById(`voteCountdown-${roomId}`);
+          
+          if (toggleSwitch) {
+            toggleSwitch.classList.remove('active');
+            toggleSwitch.dataset.currentState = 'false';
+            // 마감 후 다시 클릭 가능하게
+            toggleSwitch.style.opacity = '1';
+            toggleSwitch.style.cursor = 'pointer';
+          }
+          if (statusSpan) {
+            statusSpan.textContent = 'OFF';
+            statusSpan.classList.remove('active');
+            statusSpan.classList.add('inactive');
+          }
+          if (countdownSpan) {
+            countdownSpan.textContent = '';
           }
         }
       }
@@ -374,23 +508,33 @@ async function createRoom() {
 
   // 관리자 페이지 투표 카운트다운
   function startAdminVoteCountdown(roomId, expiresDate) {
-    const btn = document.getElementById(`voteBtn-${roomId}`);
-    if (!btn) return;
+    const countdownSpan = document.getElementById(`voteCountdown-${roomId}`);
+    if (!countdownSpan) return;
 
     const updateCountdown = () => {
       const now = new Date();
       const diff = expiresDate - now;
 
       if (diff <= 0) {
-        // 마감 시 버튼 활성화 + 텍스트 변경
-        btn.textContent = '투표 활성화';
-        btn.disabled = false;
-        btn.style.opacity = '1';
-        btn.style.cursor = 'pointer';
-        btn.classList.remove('active');
-        btn.dataset.currentState = 'false';
+        // 마감 시 토글 OFF + 카운트다운 제거
+        const toggleSwitch = document.getElementById(`voteBtn-${roomId}`);
+        const statusSpan = document.getElementById(`voteStatus-${roomId}`);
         
-        showToast(`방 ${roomId} 투표가 마감되었습니다`, "info");
+        if (toggleSwitch) {
+          toggleSwitch.classList.remove('active');
+          toggleSwitch.dataset.currentState = 'false';
+          // 마감 후 다시 클릭 가능하게
+          toggleSwitch.style.opacity = '1';
+          toggleSwitch.style.cursor = 'pointer';
+        }
+        if (statusSpan) {
+          statusSpan.textContent = 'OFF';
+          statusSpan.classList.remove('active');
+          statusSpan.classList.add('inactive');
+        }
+        countdownSpan.textContent = '';
+        
+        showToast(`투표가 마감되었습니다`, "info");
         
         // 인터벌 정리
         if (window.voteCountdownIntervals && window.voteCountdownIntervals[roomId]) {
@@ -414,10 +558,7 @@ async function createRoom() {
         timeStr = `${seconds}초`;
       }
 
-      btn.textContent = `⏰ ${timeStr}`;
-      btn.disabled = true;
-      btn.style.cursor = 'not-allowed';
-      btn.style.opacity = '0.8';
+      countdownSpan.textContent = `⏰ ${timeStr}`;
     };
 
     updateCountdown();
@@ -485,6 +626,12 @@ async function createRoom() {
               <span class="participant-points">포인트: ${points}점</span>
             </div>
             <div class="participant-actions">
+              <button class="btn-participant-points" 
+                      onclick="adjustPoints('${roomId}', '${phone}', '${nickname}', ${points})"
+                      title="포인트 조정"
+                      style="margin-right: 8px; padding: 6px 12px; background: linear-gradient(135deg, #f7b733 0%, #fc4a1a 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 12px;">
+                💰 포인트 조정
+              </button>
               <button class="btn-participant-delete" 
                       onclick="deleteParticipant('${roomId}', '${phone}', '${nickname}')"
                       title="참여자 삭제">삭제</button>
@@ -505,6 +652,136 @@ async function createRoom() {
   }
 
   // 참여자 삭제
+  // 포인트 조정 모달 관련 변수
+  let currentAdjustmentContext = null;
+  let selectedAdjustment = null;
+
+  // 포인트 조정 모달 열기
+  function adjustPoints(roomId, phone, nickname, currentPoints) {
+    currentAdjustmentContext = { roomId, phone, nickname, currentPoints };
+    selectedAdjustment = null;
+    
+    document.getElementById('modalNickname').textContent = nickname;
+    document.getElementById('customAdjustment').value = '';
+    document.getElementById('pointsModal').style.display = 'flex';
+    
+    // 모든 버튼 선택 해제
+    document.querySelectorAll('.adjust-btn').forEach(btn => {
+      btn.style.background = 'white';
+    });
+  }
+
+  // 모달 닫기
+  window.closePointsModal = function() {
+    document.getElementById('pointsModal').style.display = 'none';
+    currentAdjustmentContext = null;
+    selectedAdjustment = null;
+  }
+
+  // 증감 버튼 클릭
+  window.setAdjustment = function(adjustment) {
+    if (!currentAdjustmentContext) return;
+    
+    selectedAdjustment = adjustment;
+    document.getElementById('customAdjustment').value = adjustment;
+    updatePreview();
+    
+    // 선택된 버튼 강조
+    document.querySelectorAll('.adjust-btn').forEach(btn => {
+      btn.style.background = 'white';
+    });
+    event.target.style.background = adjustment > 0 ? '#f0fff4' : '#fff5f5';
+  }
+
+  // 직접 입력 업데이트
+  window.updateAdjustment = function() {
+    const input = document.getElementById('customAdjustment').value.trim();
+    
+    if (!input) {
+      selectedAdjustment = null;
+      updatePreview();
+      return;
+    }
+    
+    const adjustment = Number(input);
+    if (isNaN(adjustment) || adjustment === 0) {
+      selectedAdjustment = null;
+      updatePreview();
+      return;
+    }
+    
+    selectedAdjustment = adjustment;
+    updatePreview();
+    
+    // 모든 버튼 선택 해제
+    document.querySelectorAll('.adjust-btn').forEach(btn => {
+      btn.style.background = 'white';
+    });
+  }
+
+  // 미리보기 업데이트
+  function updatePreview() {
+    const previewSection = document.getElementById('previewSection');
+    const previewText = document.getElementById('previewText');
+    
+    if (!selectedAdjustment || !currentAdjustmentContext) {
+      previewSection.style.display = 'none';
+      return;
+    }
+    
+    const { nickname } = currentAdjustmentContext;
+    const adjustment = selectedAdjustment;
+    
+    if (adjustment > 0) {
+      previewText.textContent = `${nickname}님의 포인트가 +${adjustment}만큼 증가합니다`;
+    } else {
+      previewText.textContent = `${nickname}님의 포인트가 ${adjustment}만큼 감소합니다`;
+    }
+    
+    previewSection.style.display = 'block';
+  }
+
+  // 적용 버튼 클릭
+  window.applyAdjustment = async function() {
+    if (selectedAdjustment === null) {
+      showToast("증감할 값을 입력하거나 버튼을 선택하세요.", "error");
+      return;
+    }
+    
+    await executeAdjustment(selectedAdjustment);
+  }
+
+  // 실제 포인트 조정 실행
+  async function executeAdjustment(adjustment) {
+    if (!currentAdjustmentContext) return;
+    
+    const { roomId, phone, nickname } = currentAdjustmentContext;
+    
+    try {
+      const response = await callAPI("/participants/update-points", "POST", {
+        roomId,
+        phone,
+        adjustment: adjustment
+      });
+      
+      const { oldPoints, newPoints } = response;
+      const changeText = adjustment > 0 ? `+${adjustment}` : `${adjustment}`;
+      showToast(`${nickname}님의 포인트가 ${changeText}점 조정되었습니다 (${oldPoints} → ${newPoints})`, "success");
+      
+      // 모달 닫기
+      closePointsModal();
+      
+      // 참여자 목록 새로고침
+      if (typeof loadParticipants === 'function') {
+        loadParticipants(roomId);
+      } else {
+        showParticipants(roomId);
+      }
+    } catch (err) {
+      showToast("포인트 조정 실패: " + err.message, "error");
+    }
+  }
+
   async function deleteParticipant(roomId, phone, nickname) {
     if (!confirm(`참여자 ${nickname}을(를) 정말 삭제하시겠습니까?`)) {
       return;
@@ -529,6 +806,7 @@ async function createRoom() {
   window.deleteRoom = deleteRoom;
   window.showParticipants = showParticipants;
   window.hideParticipants = hideParticipants;
+  window.adjustPoints = adjustPoints;
   window.deleteParticipant = deleteParticipant;
   window.toggleMissionFromButton = toggleMissionFromButton;
   window.toggleBingoFromButton = toggleBingoFromButton;
@@ -558,6 +836,7 @@ async function createRoom() {
         const bingoActive = room.bingoActive === true || room.bingoActive === "true";
         const voteActive = room.voteActive === true || room.voteActive === "true";
         const liarActive = room.liarActive === true || room.liarActive === "true";
+        const shopActive = room.shopActive === true || room.shopActive === "true";
 
         const roomCard = document.createElement("div");
         roomCard.className = "room-card";
@@ -571,6 +850,8 @@ async function createRoom() {
         const voteClass = voteActive ? "mission-active" : "mission-inactive";
         const liarStatus = liarActive ? "🎭 라이어 활성" : "⚪ 라이어 비활성";
         const liarClass = liarActive ? "mission-active" : "mission-inactive";
+        const shopStatus = shopActive ? "🛒 상점 활성" : "⚪ 상점 비활성";
+        const shopClass = shopActive ? "mission-active" : "mission-inactive";
 
         roomCard.innerHTML = `
           <div class="room-header">
@@ -585,51 +866,72 @@ async function createRoom() {
               <span class="label">참가자</span>
               <span class="value" id="count-${id}">로딩중...</span>
             </div>
-            <div class="info-row">
-              <span class="label">미션 상태</span>
-              <span class="value ${missionClass}">${missionStatus}</span>
+          </div>
+          
+          <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 16px;">
+            <!-- 미션 토글 -->
+            <div class="toggle-container">
+              <span class="toggle-label">🎯 미션</span>
+              <div class="toggle-switch ${missionActive ? 'active' : ''}" 
+                   data-room-id="${id}"
+                   data-current-state="${missionActive}"
+                   onclick="toggleMissionFromButton(this)">
+                <div class="toggle-slider"></div>
+              </div>
+              <span class="toggle-status ${missionActive ? 'active' : 'inactive'}">${missionActive ? 'ON' : 'OFF'}</span>
             </div>
-            <div class="info-row">
-              <span class="label">빙고 상태</span>
-              <span class="value ${bingoClass}">${bingoStatus}</span>
+            
+            <!-- 빙고 토글 -->
+            <div class="toggle-container">
+              <span class="toggle-label">🎲 빙고</span>
+              <div class="toggle-switch ${bingoActive ? 'active' : ''}"
+                   data-room-id="${id}"
+                   data-current-state="${bingoActive}"
+                   onclick="toggleBingoFromButton(this)">
+                <div class="toggle-slider"></div>
+              </div>
+              <span class="toggle-status ${bingoActive ? 'active' : 'inactive'}">${bingoActive ? 'ON' : 'OFF'}</span>
             </div>
-            <div class="info-row">
-              <span class="label">투표 상태</span>
-              <span class="value ${voteClass}">${voteStatus}</span>
+            
+            <!-- 투표 토글 -->
+            <div class="toggle-container">
+              <span class="toggle-label">💝 투표</span>
+              <div class="toggle-switch ${voteActive ? 'active' : ''}"
+                   id="voteBtn-${id}"
+                   data-room-id="${id}"
+                   data-current-state="${voteActive}"
+                   onclick="toggleVoteFromButton(this)">
+                <div class="toggle-slider"></div>
+              </div>
+              <span class="toggle-status ${voteActive ? 'active' : 'inactive'}" id="voteStatus-${id}">${voteActive ? 'ON' : 'OFF'}</span>
+              <span class="vote-countdown" id="voteCountdown-${id}"></span>
             </div>
-            <div class="info-row">
-              <span class="label">라이어 상태</span>
-              <span class="value ${liarClass}">${liarStatus}</span>
+            
+            <!-- 라이어게임 토글 -->
+            <div class="toggle-container">
+              <span class="toggle-label">🎭 라이어</span>
+              <div class="toggle-switch ${liarActive ? 'active' : ''}"
+                   data-room-id="${id}"
+                   data-current-state="${liarActive}"
+                   onclick="toggleLiarFromButton(this)">
+                <div class="toggle-slider"></div>
+              </div>
+              <span class="toggle-status ${liarActive ? 'active' : 'inactive'}">${liarActive ? 'ON' : 'OFF'}</span>
+            </div>
+            
+            <!-- 상점 토글 -->
+            <div class="toggle-container">
+              <span class="toggle-label">🛒 상점</span>
+              <div class="toggle-switch ${shopActive ? 'active' : ''}"
+                   data-room-id="${id}"
+                   data-current-state="${shopActive}"
+                   onclick="toggleShopFromButton(this)">
+                <div class="toggle-slider"></div>
+              </div>
+              <span class="toggle-status ${shopActive ? 'active' : 'inactive'}">${shopActive ? 'ON' : 'OFF'}</span>
             </div>
           </div>
           
-          <div class="room-controls">
-            <button class="btn-mission ${missionActive ? 'active' : ''}"
-                    data-room-id="${id}"
-                    data-current-state="${missionActive}"
-                    onclick="toggleMissionFromButton(this)">
-              ${missionActive ? '미션 비활성화' : '미션 활성화'}
-            </button>
-            <button class="btn-bingo ${bingoActive ? 'active' : ''}"
-                    data-room-id="${id}"
-                    data-current-state="${bingoActive}"
-                    onclick="toggleBingoFromButton(this)">
-              ${bingoActive ? '빙고 비활성화' : '빙고 활성화'}
-            </button>
-            <button class="btn-vote ${voteActive ? 'active' : ''}"
-                    data-room-id="${id}"
-                    data-current-state="${voteActive}"
-                    id="voteBtn-${id}"
-                    onclick="toggleVoteFromButton(this)">
-              ${voteActive ? '투표 활성화' : '투표 활성화'}
-            </button>
-            <button class="btn-liar ${liarActive ? 'active' : ''}"
-                    data-room-id="${id}"
-                    data-current-state="${liarActive}"
-                    onclick="toggleLiarFromButton(this)">
-              ${liarActive ? '라이어 비활성화' : '라이어 활성화'}
-            </button>
-          </div>
           <div class="room-controls" style="margin-top: 8px;">
             <button class="btn-view-submissions"
                     onclick="location.href='admin-submissions.html?roomId=${id}'">
@@ -642,6 +944,10 @@ async function createRoom() {
             <button class="btn-view-submissions"
                     onclick="location.href='admin-votes.html?roomId=${id}'">
               💝 투표 제출 내역
+            </button>
+            <button class="btn-view-submissions"
+                    onclick="location.href='admin-orders.html?roomId=${id}'">
+              🛒 주문 내역
             </button>
           </div>
           
@@ -716,6 +1022,9 @@ async function createRoom() {
                   <div class="participant-code">${nickname} (코드: ${code}) · ${genderText}</div>
                   <div class="participant-points">포인트: ${points}점</div>
                 </div>
+                <button class="btn-participant-points" onclick="adjustPoints('${roomId}', '${phone}', '${nickname}', ${points})" style="margin-right: 8px; padding: 6px 12px; background: linear-gradient(135deg, #f7b733 0%, #fc4a1a 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 12px;">
+                  💰 포인트 조정
+                </button>
                 <button class="btn-participant-delete" onclick="deleteParticipant('${roomId}', '${phone}', '${nickname}')">
                   삭제
                 </button>
@@ -747,5 +1056,19 @@ async function createRoom() {
   // ✅ 페이지 로드시 방 목록 로딩
   document.addEventListener("DOMContentLoaded", () => {
     fetchRooms();
+    
+    // 관리자 페이지 폴링 (30초마다 방 목록과 참여자 수 새로고침)
+    setInterval(() => {
+      console.log("🔄 관리자 폴링: 방 목록 업데이트 중...");
+      fetchRooms();
+    }, 30000);
+    
+    // 탭 포커스 시 즉시 새로고침
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        console.log("👀 관리자 탭 포커스 - 방 목록 새로고침");
+        fetchRooms();
+      }
+    });
   });
   

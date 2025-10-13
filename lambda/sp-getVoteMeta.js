@@ -16,12 +16,12 @@ exports.handler = async (event) => {
       };
     }
 
-    // VOTE_META 아이템 가져오기
+    // METADATA 아이템 가져오기 (다른 메타데이터들과 통일)
     const data = await client.send(new GetItemCommand({
       TableName: TABLE_NAME,
       Key: {
         PK: { S: `ROOM#${roomId}` },
-        SK: { S: "VOTE_META" }
+        SK: { S: "METADATA" }
       }
     }));
 

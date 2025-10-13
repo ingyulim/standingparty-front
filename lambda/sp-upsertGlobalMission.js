@@ -12,7 +12,7 @@ exports.handler = async (event) => {
 
   try {
     const body = JSON.parse(event.body);
-    const { missionId, title, description, points, photoRequired } = body; // ✅ photoRequired 추가
+    const { missionId, title, description, points, textAnswerRequired, photoRequired } = body;
 
     if (!missionId || !title || points === undefined) {
       return {
@@ -35,6 +35,11 @@ exports.handler = async (event) => {
       points: { N: String(points) },
       updatedAt: { S: new Date().toISOString() }
     };
+
+    // ✅ textAnswerRequired가 true/false로 넘어오면 BOOL로 저장
+    if (typeof textAnswerRequired === "boolean") {
+      item.textAnswerRequired = { BOOL: textAnswerRequired };
+    }
 
     // ✅ photoRequired가 true/false로 넘어오면 BOOL로 저장
     if (typeof photoRequired === "boolean") {

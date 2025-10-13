@@ -1,4 +1,4 @@
-const { DynamoDBClient, QueryCommand, DeleteItemCommand, PutItemCommand } = require("@aws-sdk/client-dynamodb");
+const { DynamoDBClient, QueryCommand, DeleteItemCommand, PutItemCommand, UpdateItemCommand } = require("@aws-sdk/client-dynamodb");
 
 const client = new DynamoDBClient({ region: "ap-northeast-2" });
 const TABLE_NAME = process.env.TABLE_NAME;
@@ -41,14 +41,17 @@ exports.handler = async (event) => {
 
     await Promise.all(deletePromises);
 
-    // 3. VOTE_META 업데이트 (voteActive: false)
-    await client.send(new PutItemCommand({
+    // 3. METADATA 업데이트 (voteActive: false) - UpdateItem으로 기존 필드 보존
+    await client.send(new UpdateItemCommand({
       TableName: TABLE_NAME,
-      Item: {
+      Key: {
         PK: { S: PK },
-        SK: { S: "VOTE_META" },
-        voteActive: { BOOL: false },
-        updatedAt: { S: new Date().toISOString() }
+        SK: { S: "METADATA" }
+      },
+      UpdateExpression: "SET voteActive = :voteActive, updatedAt = :updatedAt",
+      ExpressionAttributeValues: {
+        ":voteActive": { BOOL: false },
+        ":updatedAt": { S: new Date().toISOString() }
       }
     }));
 

@@ -41,6 +41,19 @@ const {
       
       console.log("조회된 참여자 수:", usersRes.Items?.length || 0);
       
+      // 본인 코드 확인
+      const myUser = usersRes.Items?.find(item => item.phone?.S === guesserPhone);
+      const myCode = myUser?.code?.S;
+      
+      if (guessedCode === myCode) {
+        console.log("❌ 본인 코드 입력 차단:", guessedCode);
+        return {
+          statusCode: 400,
+          headers: { "Access-Control-Allow-Origin": "*" },
+          body: JSON.stringify({ error: "본인 코드는 입력할 수 없습니다." })
+        };
+      }
+      
       // code 필드가 guessedCode와 일치하는 사람 찾기
       const guessedUser = usersRes.Items?.find(item => item.code?.S === guessedCode);
       
@@ -49,6 +62,7 @@ const {
         console.log("존재하는 코드들:", usersRes.Items?.map(item => item.code?.S));
         return {
           statusCode: 400,
+          headers: { "Access-Control-Allow-Origin": "*" },
           body: JSON.stringify({ error: "존재하지 않는 코드입니다" })
         };
       }
@@ -139,6 +153,7 @@ const {
   
       return {
         statusCode: 200,
+        headers: { "Access-Control-Allow-Origin": "*" },
         body: JSON.stringify({ 
           correct: isCorrect,
           guesserPoints,
@@ -149,6 +164,7 @@ const {
       console.error("라이어게임 제출 오류:", err);
       return {
         statusCode: 500,
+        headers: { "Access-Control-Allow-Origin": "*" },
         body: JSON.stringify({ error: err.message })
       };
     }

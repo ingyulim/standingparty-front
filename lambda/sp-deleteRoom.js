@@ -75,11 +75,16 @@ exports.handler = async (event) => {
       // 미션 제출 사진
       else if (sk.startsWith("SUBMIT#")) {
         submitCount++;
+        console.log(`SUBMIT 항목 발견 (${submitCount}): SK=${sk}`);
+        console.log(`SUBMIT 데이터:`, JSON.stringify(data, null, 2));
+        
         if (data.imageUrl) {
           imageUrl = data.imageUrl;
           imageType = "미션";
+          console.log(`미션 이미지 발견: ${imageUrl}`);
+        } else {
+          console.log(`SUBMIT 항목에 imageUrl 없음: SK=${sk}`);
         }
-        console.log(`SUBMIT 항목 발견 (${submitCount}): SK=${sk}, imageUrl=${data.imageUrl || '없음'}`);
       }
       // 빙고 제출 사진
       else if (sk.startsWith("BINGO#")) {
@@ -93,13 +98,23 @@ exports.handler = async (event) => {
 
       if (imageUrl) {
         try {
+          console.log(`[디버깅] 원본 URL - ${imageType}: ${imageUrl}`);
+          
           const url = new URL(imageUrl);
           let key = url.pathname.startsWith("/") ? url.pathname.slice(1) : url.pathname;
+          console.log(`[디버깅] pathname 추출: ${key}`);
           
-          // URL 디코딩
-          key = decodeURIComponent(key);
+          // URL 디코딩 시도
+          const originalKey = key;
+          try {
+            key = decodeURIComponent(key);
+            console.log(`[디버깅] URL 디코딩 후: ${key}`);
+          } catch (decodeErr) {
+            console.warn(`[디버깅] URL 디코딩 실패, 원본 사용: ${originalKey}`);
+            key = originalKey;
+          }
           
-          console.log(`S3 삭제 시도 - ${imageType}: ${key}`);
+          console.log(`S3 삭제 시도 - ${imageType}, Bucket: ${UPLOAD_BUCKET}, Key: ${key}`);
 
           await s3Client.send(
             new DeleteObjectCommand({
@@ -112,6 +127,8 @@ exports.handler = async (event) => {
         } catch (err) {
           console.error(`❌ S3 ${imageType} 이미지 삭제 실패 (${sk}):`, err.message);
           console.error("에러 코드:", err.Code);
+          console.error("에러 상세:", JSON.stringify(err, null, 2));
+          console.error("삭제 시도한 URL:", imageUrl);
         }
       }
     }

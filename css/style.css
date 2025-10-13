@@ -925,8 +925,8 @@ small {
 .participant-male,
 .participant-item.participant-male,
 .card-item.participant-male {
-  border-left: 4px solid #4A90E2 !important;
-  background: linear-gradient(90deg, rgba(74, 144, 226, 0.1), rgba(255, 255, 255, 0.15)) !important;
+  border-left: 4px solid #2196F3 !important;
+  background: linear-gradient(90deg, rgba(33, 150, 243, 0.2), rgba(255, 255, 255, 0.15)) !important;
 }
 
 .participant-female,
@@ -1220,6 +1220,7 @@ small {
 .admin-body .room-controls .btn-bingo,
 .admin-body .room-controls .btn-vote,
 .admin-body .room-controls .btn-liar,
+.admin-body .room-controls .btn-shop,
 .admin-body .room-controls .btn-view-submissions {
   flex: 1;
   min-width: 0;
@@ -1229,6 +1230,7 @@ small {
 .admin-body .btn-bingo,
 .admin-body .btn-vote,
 .admin-body .btn-liar,
+.admin-body .btn-shop,
 .admin-body .btn-view-submissions,
 .admin-body .btn-participants, 
 .admin-body .btn-delete {
@@ -1306,6 +1308,20 @@ small {
 
 .admin-body .btn-liar.active {
   background: linear-gradient(135deg, #fd79a8 0%, #e84393 100%);
+}
+
+.admin-body .btn-shop {
+  background: linear-gradient(135deg, #f7b733 0%, #fc4a1a 100%);
+  color: white;
+}
+
+.admin-body .btn-shop:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(247, 183, 51, 0.4);
+}
+
+.admin-body .btn-shop.active {
+  background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
 }
 
 .admin-body .btn-participants {
@@ -2071,4 +2087,73 @@ body .login-container {
   .modal-input-group textarea {
     font-size: 16px;
   }
+}
+
+/* 토글 스위치 스타일 */
+.toggle-container {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+}
+
+.toggle-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #4a5568;
+  min-width: 80px;
+}
+
+.toggle-switch {
+  position: relative;
+  width: 56px;
+  height: 28px;
+  background: #cbd5e0;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.toggle-switch.active {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.toggle-slider {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  background: white;
+  border-radius: 50%;
+  transition: transform 0.3s;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.toggle-switch.active .toggle-slider {
+  transform: translateX(28px);
+}
+
+.toggle-status {
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 60px;
+}
+
+.toggle-status.active {
+  color: #667eea;
+}
+
+.toggle-status.inactive {
+  color: #a0aec0;
+}
+
+/* 투표 카운트다운 표시 */
+.vote-countdown {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e53e3e;
+  margin-left: 8px;
 }

@@ -23,6 +23,7 @@ exports.handler = async () => {
         bingoActive: item.bingoActive?.BOOL ?? item.bingoActive?.S === "true",
         voteActive: item.voteActive?.BOOL ?? item.voteActive?.S === "true",
         liarActive: item.liarActive?.BOOL ?? item.liarActive?.S === "true",
+        shopActive: item.shopActive?.BOOL ?? item.shopActive?.S === "true",
         bingoId: item.bingoId?.S || "DEFAULT"
       };
     });

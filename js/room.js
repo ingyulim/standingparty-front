@@ -29,12 +29,19 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.getElementById("userInfo").textContent = `✅ ${nickname} (#${code}) 로 입장`;
   window.currentUserCode = code;
+  
+  // 미션 탭 푸터에 본인 코드 표시
+  const myCodeDisplay = document.getElementById("myCodeDisplay");
+  if (myCodeDisplay) {
+    myCodeDisplay.textContent = code;
+  }
 
   let missionActive = false;
   let bingoActive = false;
   let voteActive = false;
   let voteExpiresAt = null;
   let liarActive = false;
+  let shopActive = false;
   
   try {
     const rooms = await callAPI("/rooms", "GET");
@@ -44,6 +51,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       missionActive = currentRoom.missionActive === true || currentRoom.missionActive === "true";
       bingoActive = currentRoom.bingoActive === true || currentRoom.bingoActive === "true";
       liarActive = currentRoom.liarActive === true || currentRoom.liarActive === "true";
+      shopActive = currentRoom.shopActive === true || currentRoom.shopActive === "true";
     }
   } catch (e) {
     console.warn("방 정보 불러오기 실패", e);
@@ -76,6 +84,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   window.currentVoteExpiresAt = voteExpiresAt;
   window.currentVoteExpired = voteExpired;
   window.currentLiarActive = liarActive;
+  window.currentShopActive = shopActive;
 
   if (missionActive) {
     document.getElementById("missionsTabBtn").style.display = "inline-block";
@@ -91,6 +100,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   } else {
     document.getElementById("bingoTabBtn").remove();
     document.getElementById("tab-bingo").remove();
+  }
+
+  if (shopActive) {
+    document.getElementById("shopTabBtn").style.display = "inline-block";
+    loadShop();
+  } else {
+    const shopTab = document.getElementById("shopTabBtn");
+    const shopSection = document.getElementById("tab-shop");
+    if (shopTab) shopTab.remove();
+    if (shopSection) shopSection.remove();
   }
 
   // 투표 활성화 여부에 따라 투표 섹션 표시/숨김
@@ -124,7 +143,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  loadParticipants();
+  // loadParticipants(); // 페이지 끝에서 호출
   
   if (voteActive) {
     loadMyHeartCount();
@@ -172,6 +191,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const newMissionActive = currentRoom.missionActive === true || currentRoom.missionActive === "true";
       const newBingoActive = currentRoom.bingoActive === true || currentRoom.bingoActive === "true";
       const newLiarActive = currentRoom.liarActive === true || currentRoom.liarActive === "true";
+      const newShopActive = currentRoom.shopActive === true || currentRoom.shopActive === "true";
 
       // 투표 메타 정보 확인
       let newVoteActive = false;
@@ -202,16 +222,94 @@ document.addEventListener("DOMContentLoaded", async () => {
         newBingoActive !== window.currentBingoActive ||
         newVoteActive !== window.currentVoteActive ||
         newLiarActive !== window.currentLiarActive ||
+        newShopActive !== window.currentShopActive ||
         (newVoteExpired && !window.currentVoteExpired) ||
         voteRoundChanged; // 투표 라운드 변경 추가
 
       if (stateChanged) {
-        console.log("🔄 방 상태 변경 감지 - 페이지 새로고침");
-        location.reload();
+        console.log("🔄 방 상태 변경 감지 - UI 업데이트");
+        
+        // 상태 변경 시 필요한 UI만 업데이트 (페이지 새로고침 대신)
+        if (newMissionActive !== window.currentMissionActive) {
+          if (newMissionActive) {
+            // 미션 탭 표시
+            const missionTab = document.getElementById("missionTab");
+            if (missionTab) missionTab.style.display = "block";
+            loadMissions();
+          } else {
+            // 미션 탭 숨김
+            const missionTab = document.getElementById("missionTab");
+            if (missionTab) missionTab.style.display = "none";
+          }
+        }
+        
+        if (newShopActive !== window.currentShopActive) {
+          if (newShopActive) {
+            // 상점 탭 표시
+            const shopTab = document.getElementById("shopTab");
+            if (shopTab) shopTab.style.display = "block";
+            loadShop();
+          } else {
+            // 상점 탭 숨김
+            const shopTab = document.getElementById("shopTab");
+            if (shopTab) shopTab.style.display = "none";
+          }
+        }
+        
+        if (newVoteActive !== window.currentVoteActive) {
+          if (newVoteActive) {
+            // 투표 섹션 표시
+            const voteSection = document.getElementById("voteSection");
+            if (voteSection) voteSection.style.display = "block";
+            loadMyHeartCount();
+          } else {
+            // 투표 섹션 숨김
+            const voteSection = document.getElementById("voteSection");
+            if (voteSection) voteSection.style.display = "none";
+          }
+        }
+        
+        if (newLiarActive !== window.currentLiarActive) {
+          if (newLiarActive && (!newVoteActive || newVoteExpired)) {
+            loadLiarGame();
+          }
+        }
+        
+        // 상태 변수 업데이트
+        window.currentMissionActive = newMissionActive;
+        window.currentBingoActive = newBingoActive;
+        window.currentVoteActive = newVoteActive;
+        window.currentLiarActive = newLiarActive;
+        window.currentShopActive = newShopActive;
+        window.currentVoteExpired = newVoteExpired;
+        window.currentVoteExpiresAt = newVoteExpiresAt;
+        
+        // 참여자 목록도 업데이트
+        if (typeof window.loadParticipants === 'function') {
+          window.loadParticipants();
+        }
       } else {
-        // 상태 변경이 없어도 투표 진행 중이면 하트 수만 업데이트
+        // 상태 변경이 없어도 주기적으로 모든 데이터 업데이트
+        console.log("🔄 폴링: 데이터 업데이트 중...");
+        
+        // 1. 참여자 목록 항상 업데이트 (새 참여자 추가 감지 + 포인트 변화)
+        if (typeof window.loadParticipants === 'function') {
+          window.loadParticipants();
+        }
+        
+        // 2. 투표 진행 중이면 하트 수 업데이트
         if (window.currentVoteActive && !window.currentVoteExpired) {
           loadMyHeartCount();
+        }
+        
+        // 3. 미션 목록 업데이트 (미션 활성화 시)
+        if (newMissionActive) {
+          loadMissions();
+        }
+        
+        // 4. 상점 데이터 업데이트 (상점 활성화 시)
+        if (newShopActive) {
+          loadShop();
         }
       }
     } catch (err) {
@@ -645,6 +743,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
+    // 본인 코드 차단
+    if (guessedCode === window.currentUserCode) {
+      showToast("❌ 본인 코드는 입력할 수 없습니다", "error");
+      codeInput.value = "";
+      codeInput.focus();
+      return;
+    }
+
     if (!confirm(`코드 #${guessedCode}가 나에게 투표했다고 제출하시겠습니까?`)) return;
     
     try {
@@ -702,7 +808,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   };
 
-  async function loadParticipants() {
+  window.loadParticipants = async function() {
     try {
       const data = await callAPI(`/participants?roomId=${roomId}`, "GET");
       const list = data?.participants || data || [];
@@ -793,7 +899,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     } catch (err) {
       console.error("참여자 불러오기 실패:", err);
     }
-  }
+  };
 
   // castVote 함수를 전역으로 노출
   window.castVote = castVote;
@@ -875,7 +981,52 @@ document.addEventListener("DOMContentLoaded", async () => {
     
     document.getElementById('missionModalTitle').textContent = mission.title;
     document.getElementById('missionModalDescription').textContent = mission.description || '상대방 코드를 입력하세요';
-    document.getElementById('missionModalCode').value = '';
+    
+    // 4칸 코드 입력 초기화 및 이벤트 리스너 연결
+    for (let i = 1; i <= 4; i++) {
+      const input = document.getElementById(`codeDigit${i}`);
+      if (!input) continue;
+      
+      input.value = '';
+      
+      // 기존 이벤트 리스너 제거 (중복 방지)
+      input.replaceWith(input.cloneNode(true));
+      const newInput = document.getElementById(`codeDigit${i}`);
+      
+      // input 이벤트: 자동으로 다음 칸 이동
+      newInput.addEventListener('input', (e) => {
+        const value = e.target.value;
+        
+        // 숫자만 허용
+        e.target.value = value.replace(/[^0-9]/g, '');
+        
+        // 입력되면 다음 칸으로 이동
+        if (e.target.value && i < 4) {
+          document.getElementById(`codeDigit${i + 1}`)?.focus();
+        }
+      });
+      
+      // keydown 이벤트: 백스페이스로 이전 칸 이동
+      newInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !e.target.value && i > 1) {
+          document.getElementById(`codeDigit${i - 1}`)?.focus();
+        }
+      });
+    }
+    
+    // 첫 번째 칸에 포커스
+    const firstDigit = document.getElementById('codeDigit1');
+    if (firstDigit) {
+      setTimeout(() => firstDigit.focus(), 100);
+    }
+    
+    // 텍스트 답변 섹션 표시/숨김
+    const textAnswerGroup = document.getElementById('textAnswerGroup');
+    if (mission.textAnswerRequired) {
+      if (textAnswerGroup) textAnswerGroup.style.display = 'block';
+    } else {
+      if (textAnswerGroup) textAnswerGroup.style.display = 'none';
+    }
     
     // 사진 첨부 섹션 표시/숨김
     const photoInput = document.getElementById('missionModalPhoto');
@@ -890,6 +1041,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     // 초기화
     if (photoInput) photoInput.value = '';
     if (photoPreview) photoPreview.style.display = 'none';
+    document.getElementById('missionModalTextAnswer').value = '';
     
     const modal = document.getElementById('missionModal');
     modal.style.setProperty('display', 'flex', 'important');
@@ -908,9 +1060,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   window.submitMissionAnswer = async () => {
     if (!currentMission) return;
 
-    const codeInput = document.getElementById('missionModalCode').value.trim();
-    if (!codeInput) {
-      showToast("상대방 코드를 입력해주세요", "error");
+    // 4칸 코드 입력 값 조합
+    const digit1 = document.getElementById('codeDigit1')?.value || '';
+    const digit2 = document.getElementById('codeDigit2')?.value || '';
+    const digit3 = document.getElementById('codeDigit3')?.value || '';
+    const digit4 = document.getElementById('codeDigit4')?.value || '';
+    const codeInput = (digit1 + digit2 + digit3 + digit4).trim();
+    
+    if (!codeInput || codeInput.length !== 4) {
+      showToast("4자리 코드를 모두 입력해주세요", "error");
       return;
     }
 
@@ -922,6 +1080,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     let imageUrl = null;
     const file = document.getElementById('missionModalPhoto').files[0];
+
+    // 텍스트 답변 필수 체크
+    const textAnswer = document.getElementById('missionModalTextAnswer').value.trim();
+    if (currentMission.textAnswerRequired && !textAnswer) {
+      showToast("📝 답변을 입력해주세요", "error");
+      return;
+    }
 
     // 사진 첨부 필수 체크
     if (currentMission.photoRequired && !file) {
@@ -952,7 +1117,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         missionId: missionIdWithPrefix,
         phone,
         targetCode: codeInput,
-        imageUrl // ✅ 사진 URL 함께 전송
+        imageUrl, // ✅ 사진 URL 함께 전송
+        textAnswer: textAnswer || null // ✅ 텍스트 답변 함께 전송
       };
       
       console.log("🎯 미션 제출:", payload);
@@ -960,13 +1126,25 @@ document.addEventListener("DOMContentLoaded", async () => {
       console.log("✅ 미션 제출 응답:", res);
       console.log("응답 포인트:", res.points, "타입:", typeof res.points);
       
-      // 즉시 포인트 업데이트 (클라이언트 사이드)
+      // 즉시 포인트 업데이트 (모든 탭에 반영)
       const myPointsEl = document.getElementById('myPoints');
-      if (myPointsEl && res.points !== undefined) {
-        const currentPoints = parseInt(myPointsEl.textContent) || 0;
+      const shopMyPointsEl = document.getElementById('shopMyPoints');
+      
+      if (res.points !== undefined) {
+        const currentPoints = parseInt(myPointsEl?.textContent) || 0;
         const newPoints = currentPoints + (res.points || 0);
-        myPointsEl.textContent = newPoints + '점';
-        console.log("포인트 업데이트:", currentPoints, "→", newPoints);
+        
+        // 미션 탭 포인트 업데이트
+        if (myPointsEl) {
+          myPointsEl.textContent = newPoints + '점';
+        }
+        
+        // 상점 탭 포인트 업데이트
+        if (shopMyPointsEl) {
+          shopMyPointsEl.textContent = newPoints + '점';
+        }
+        
+        console.log("포인트 즉시 업데이트:", currentPoints, "→", newPoints);
       }
       
       closeMissionModal();
@@ -974,7 +1152,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       
       // 참여자 목록 새로고침하여 실제 포인트 확인
       setTimeout(() => {
-        loadParticipants();
+        window.loadParticipants();
       }, 1000);
       
       loadMissions();
@@ -983,12 +1161,217 @@ document.addEventListener("DOMContentLoaded", async () => {
       showToast(err.message || "제출 실패", "error");
     }
   };
+
+  // 모든 함수 정의 후 초기 데이터 로드
+  if (typeof window.loadParticipants === 'function') {
+    window.loadParticipants();
+  }
 });
 
 function switchTab(name) {
-  document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.remove("active"));
-  document.querySelectorAll(".tab-content").forEach((el) => el.classList.add("hidden"));
-  document.getElementById(`tab-${name}`).classList.remove("hidden");
+  document.querySelectorAll(".tab-btn").forEach((btn) => btn.classList.remove("active"));
+  document.querySelectorAll(".tab-content").forEach((sec) => sec.classList.add("hidden"));
+
   document.getElementById(`${name}TabBtn`).classList.add("active");
+  document.getElementById(`tab-${name}`).classList.remove("hidden");
 }
 
+// 상점 로드
+async function loadShop() {
+  try {
+    const params = new URLSearchParams(location.search);
+    const roomId = params.get("roomId");
+    const phone = params.get("phone");
+
+    const items = await callAPI("/shop/items", "GET");
+    const shopList = document.getElementById("shopItemList");
+    shopList.innerHTML = "";
+
+    if (!Array.isArray(items) || items.length === 0) {
+      shopList.innerHTML = "<p>등록된 아이템이 없습니다.</p>";
+      return;
+    }
+
+    // 포인트 순으로 정렬 (낮은 포인트가 먼저)
+    items.sort((a, b) => (a.price || 0) - (b.price || 0));
+
+    items.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "card-item";
+      card.innerHTML = `
+        <strong>${item.title}</strong><br/>
+        <span style="color: #666; font-size: 13px;">${item.description || ""}</span><br/>
+        <span style="color: #667eea; font-weight: bold; font-size: 16px; margin-top: 8px; display: inline-block;">${item.price}P</span><br/>
+        <button class="btn btn-primary" style="margin-top: 8px;" onclick="purchaseItem('${item.itemId}', ${item.price}, '${item.title}')">구매하기</button>
+      `;
+      shopList.appendChild(card);
+    });
+
+    // 내 포인트 업데이트
+    const participantsRes = await callAPI(`/participants?roomId=${roomId}`, "GET");
+    const participants = participantsRes?.participants || participantsRes || [];
+    const me = participants.find(p => {
+      const pPhone = p.phone?.S || p.phone;
+      return pPhone === phone;
+    });
+    const myPoints = me?.points?.N || me?.points || 0;
+    const shopPointsEl = document.getElementById('shopMyPoints');
+    if (shopPointsEl) {
+      shopPointsEl.textContent = myPoints + '점';
+    }
+
+    loadMyItems();
+  } catch (err) {
+    console.error("상점 불러오기 실패:", err);
+    document.getElementById("shopItemList").innerHTML = "<p>상점을 불러올 수 없습니다.</p>";
+  }
+}
+
+async function loadMyItems() {
+  try {
+    const params = new URLSearchParams(location.search);
+    const roomId = params.get("roomId");
+    const phone = params.get("phone");
+
+    const myItems = await callAPI(`/shop/my-items?roomId=${roomId}&phone=${phone}`, "GET");
+    const myList = document.getElementById("myItemList");
+    myList.innerHTML = "";
+
+    if (!Array.isArray(myItems) || myItems.length === 0) {
+      myList.innerHTML = "<p>아직 구매한 아이템이 없습니다.</p>";
+      return;
+    }
+
+    // 포인트 순으로 정렬 (낮은 포인트가 먼저)
+    myItems.sort((a, b) => (a.price || 0) - (b.price || 0));
+
+    myItems.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "card-item";
+      card.innerHTML = `
+        <strong>${item.title}</strong> x${item.quantity}<br/>
+        <span style="color: #666; font-size: 13px;">${item.description || ""}</span><br/>
+        <button class="btn btn-primary" style="margin-top: 8px; background: #48bb78;" onclick="useItem('${item.itemId}', '${item.purchaseIds[0]}', '${item.title}')">사용하기</button>
+      `;
+      myList.appendChild(card);
+    });
+  } catch (err) {
+    console.error("내 아이템 불러오기 실패:", err);
+    document.getElementById("myItemList").innerHTML = "<p>아이템을 불러올 수 없습니다.</p>";
+  }
+}
+
+async function purchaseItem(itemId, price, itemTitle) {
+  const params = new URLSearchParams(location.search);
+  const roomId = params.get("roomId");
+  const phone = params.get("phone");
+
+  const modal = document.createElement('div');
+  modal.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 9999;';
+  
+  const box = document.createElement('div');
+  box.style.cssText = 'background: white; padding: 24px; border-radius: 16px; max-width: 320px; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.3);';
+  box.innerHTML = `
+    <div style="font-size: 48px; margin-bottom: 16px;">🛒</div>
+    <h3 style="margin-bottom: 12px; color: #2d3748;">구매 확인</h3>
+    <p style="color: #4a5568; margin-bottom: 20px;">${price}포인트를 사용하여<br/><strong>${itemTitle || '이 아이템'}</strong>을 구매하시겠습니까?</p>
+    <div style="display: flex; gap: 8px;">
+      <button id="confirmBtn" style="flex: 1; padding: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer;">구매</button>
+      <button id="cancelBtn" style="flex: 1; padding: 12px; background: #e2e8f0; color: #4a5568; border: none; border-radius: 8px; font-weight: bold; cursor: pointer;">취소</button>
+    </div>
+  `;
+  
+  modal.appendChild(box);
+  document.body.appendChild(modal);
+  
+  box.querySelector('#confirmBtn').onclick = async () => {
+    document.body.removeChild(modal);
+    
+    try {
+      await callAPI("/shop/purchase", "POST", {
+        roomId,
+        phone,
+        itemId,
+        price,
+        itemTitle
+      });
+      
+      showToast(`${itemTitle} 구매 완료!`, "success");
+      
+      // 상점 새로고침
+      loadShop();
+      loadMyItems();
+      
+      // 참여자 목록도 새로고침 (포인트 반영)
+      if (typeof window.loadParticipants === 'function') {
+        window.loadParticipants();
+      }
+    } catch (err) {
+      showToast("구매 실패: " + err.message, "error");
+    }
+  };
+  
+  box.querySelector('#cancelBtn').onclick = () => {
+    document.body.removeChild(modal);
+  };
+  
+  modal.onclick = (e) => {
+    if (e.target === modal) {
+      document.body.removeChild(modal);
+    }
+  };
+}
+
+async function useItem(itemId, purchaseId, itemTitle) {
+  const params = new URLSearchParams(location.search);
+  const roomId = params.get("roomId");
+  const phone = params.get("phone");
+  
+  // 커스텀 모달 생성
+  const modal = document.createElement('div');
+  modal.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 9999;';
+  
+  const box = document.createElement('div');
+  box.style.cssText = 'background: white; padding: 24px; border-radius: 16px; max-width: 320px; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.3);';
+  box.innerHTML = `
+    <div style="font-size: 48px; margin-bottom: 16px;">✨</div>
+    <h3 style="margin-bottom: 12px; color: #2d3748;">아이템 사용</h3>
+    <p style="color: #4a5568; margin-bottom: 20px;"><strong>${itemTitle}</strong>을(를) 사용하시겠습니까?<br/><span style="font-size: 13px; color: #718096;">사용하면 관리자에게 주문이 전송됩니다.</span></p>
+    <div style="display: flex; gap: 8px;">
+      <button id="useConfirmBtn" style="flex: 1; padding: 12px; background: linear-gradient(135deg, #48bb78 0%, #38a169 100%); color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer;">사용</button>
+      <button id="useCancelBtn" style="flex: 1; padding: 12px; background: #e2e8f0; color: #4a5568; border: none; border-radius: 8px; font-weight: bold; cursor: pointer;">취소</button>
+    </div>
+  `;
+  
+  modal.appendChild(box);
+  document.body.appendChild(modal);
+  
+  box.querySelector('#useConfirmBtn').onclick = async () => {
+    document.body.removeChild(modal);
+    
+    try {
+      await callAPI("/shop/use", "POST", {
+        roomId,
+        phone,
+        purchaseId,
+        itemId,
+        itemTitle
+      });
+      
+      showToast(`${itemTitle} 사용 완료! 관리자에게 주문이 전송되었습니다.`, "success");
+      loadMyItems();
+    } catch (err) {
+      showToast("사용 실패: " + err.message, "error");
+    }
+  };
+  
+  box.querySelector('#useCancelBtn').onclick = () => {
+    document.body.removeChild(modal);
+  };
+  
+  modal.onclick = (e) => {
+    if (e.target === modal) {
+      document.body.removeChild(modal);
+    }
+  };
+}

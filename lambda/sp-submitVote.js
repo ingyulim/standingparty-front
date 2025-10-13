@@ -14,10 +14,10 @@ exports.handler = async (event) => {
 
     const pk = `ROOM#${roomId}`;
 
-    // ✅ 투표 시간 제한 확인 (ROOM#<roomId>, SK=VOTE_META)
+    // ✅ 투표 시간 제한 확인 (ROOM#<roomId>, SK=METADATA) - 다른 메타데이터들과 통일
     const voteMetaRes = await client.send(new GetItemCommand({
       TableName: TABLE_NAME,
-      Key: { PK: { S: pk }, SK: { S: "VOTE_META" } }
+      Key: { PK: { S: pk }, SK: { S: "METADATA" } }
     }));
 
     const now = Date.now();

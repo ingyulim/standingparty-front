@@ -18,8 +18,8 @@ exports.handler = async (event) => {
     const body = JSON.parse(event.body);
     console.log("📝 파싱된 body:", JSON.stringify(body));
     
-    const { roomId, missionId, phone, targetCode, imageUrl } = body;
-    console.log("🔍 추출된 값:", { roomId, missionId, phone, targetCode, imageUrl });
+    const { roomId, missionId, phone, targetCode, textAnswer, imageUrl } = body;
+    console.log("🔍 추출된 값:", { roomId, missionId, phone, targetCode, textAnswer, imageUrl });
 
     if (!roomId || !missionId || !phone || !targetCode) {
       console.log("❌ 필수 값 누락!");
@@ -166,6 +166,11 @@ exports.handler = async (event) => {
       completedAt: { S: new Date().toISOString() },
       penalty: { BOOL: penalty },
     };
+    
+    // 텍스트 답변이 있으면 추가
+    if (textAnswer) {
+      item.textAnswer = { S: textAnswer };
+    }
 
     if (imageUrl) {
       item.imageUrl = { S: imageUrl }; // ✅ 선택적으로 이미지 저장
