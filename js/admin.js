@@ -1072,3 +1072,78 @@ async function createRoom() {
     });
   });
   
+  // 전역 할로윈 테마 토글
+  window.toggleGlobalHalloween = async function(element) {
+    const currentState = element.dataset.currentState === "true";
+    const newState = !currentState;
+
+    // 토글 스위치 상태 업데이트
+    element.dataset.currentState = newState;
+    element.classList.toggle("active", newState);
+    
+    // 상태 텍스트 업데이트
+    const statusText = document.getElementById('globalHalloweenStatus');
+    if (statusText) {
+      statusText.textContent = newState ? 'ON' : 'OFF';
+      statusText.style.color = newState ? '#4caf50' : '#999';
+    }
+    
+    try {
+      await callAPI("/halloween/activate", "POST", {
+        halloweenActive: newState
+      });
+      
+      showToast(`🎃 전역 할로윈 테마 ${newState ? '활성화' : '비활성화'} 완료`, "success");
+      
+      // 현재 페이지에 즉시 테마 적용
+      if (newState) {
+        document.body.classList.add('halloween-theme', 'admin-page');
+      } else {
+        document.body.classList.remove('halloween-theme', 'admin-page');
+      }
+    } catch (err) {
+      console.error("할로윈 테마 활성화 오류:", err);
+      showToast("할로윈 테마 활성화 오류: " + err.message, "error");
+      
+      // 오류 시 롤백
+      element.dataset.currentState = currentState;
+      element.classList.toggle("active", currentState);
+      if (statusText) {
+        statusText.textContent = currentState ? 'ON' : 'OFF';
+        statusText.style.color = currentState ? '#4caf50' : '#999';
+      }
+    }
+  };
+  
+  // 전역 테마 로드
+  async function loadGlobalTheme() {
+    try {
+      const theme = await callAPI("/theme", "GET");
+      const halloweenActive = theme.halloweenActive === true;
+      
+      // 토글 상태 업데이트
+      const toggle = document.getElementById('globalHalloweenToggle');
+      const status = document.getElementById('globalHalloweenStatus');
+      if (toggle) {
+        toggle.dataset.currentState = halloweenActive;
+        toggle.classList.toggle('active', halloweenActive);
+      }
+      if (status) {
+        status.textContent = halloweenActive ? 'ON' : 'OFF';
+        status.style.color = halloweenActive ? '#4caf50' : '#999';
+      }
+      
+      // 테마 적용
+      if (halloweenActive) {
+        document.body.classList.add('halloween-theme', 'admin-page');
+      } else {
+        document.body.classList.remove('halloween-theme', 'admin-page');
+      }
+    } catch (err) {
+      console.error("전역 테마 로드 실패:", err);
+    }
+  }
+  
+  // 페이지 로드 시 테마 로드
+  loadGlobalTheme();
+  

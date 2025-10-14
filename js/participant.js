@@ -1,5 +1,33 @@
 // ✅ participant.js 전체 코드 (기존 로직 + missionActive 대응 room.html 연동용)
 document.addEventListener("DOMContentLoaded", async () => {
+  // 전역 테마 로드
+  try {
+    const theme = await callAPI("/theme", "GET");
+    if (theme.halloweenActive === true) {
+      document.body.classList.add('halloween-theme');
+      // 할로윈 테마일 때 제목 변경
+      const titleElement = document.querySelector('.app-title');
+      if (titleElement) {
+        titleElement.innerHTML = '🎃 Halloween 🎃<br>👻 Party 👻';
+        titleElement.style.textAlign = 'center';
+        titleElement.style.lineHeight = '1.2';
+        titleElement.style.whiteSpace = 'nowrap';
+        titleElement.style.wordBreak = 'keep-all';
+        titleElement.style.fontSize = '48px';
+        titleElement.style.padding = '0 20px';
+        titleElement.style.boxSizing = 'border-box';
+        titleElement.style.display = 'flex';
+        titleElement.style.flexDirection = 'column';
+        titleElement.style.justifyContent = 'center';
+        titleElement.style.alignItems = 'center';
+        titleElement.style.height = 'auto';
+        titleElement.style.minHeight = '120px';
+      }
+    }
+  } catch (e) {
+    console.warn("전역 테마 로드 실패", e);
+  }
+  
   const roomListDiv = document.getElementById("roomList");
   const joinForm = document.getElementById("joinForm");
   const resultDiv = document.getElementById("result");

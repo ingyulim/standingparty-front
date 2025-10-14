@@ -27,7 +27,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
 
-  document.getElementById("userInfo").textContent = `✅ ${nickname} (#${code}) 로 입장`;
+  document.getElementById("userInfo").textContent = `✨ ${nickname} (#${code}) 로 입장`;
   window.currentUserCode = code;
   
   // 미션 탭 푸터에 본인 코드 표시
@@ -42,6 +42,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   let voteExpiresAt = null;
   let liarActive = false;
   let shopActive = false;
+  
+  // 전역 테마 로드
+  try {
+    const theme = await callAPI("/theme", "GET");
+    if (theme.halloweenActive === true) {
+      document.body.classList.add('halloween-theme');
+    }
+  } catch (e) {
+    console.warn("전역 테마 로드 실패", e);
+  }
   
   try {
     const rooms = await callAPI("/rooms", "GET");
@@ -119,6 +129,16 @@ document.addEventListener("DOMContentLoaded", async () => {
       voteSection.style.display = "none";
     }
   } else {
+    // 투표 제목 표시/숨김 (투표 진행 중에만)
+    const voteTitle = document.getElementById("voteTitle");
+    if (voteTitle) {
+      if (voteActive && !voteExpired) {
+        voteTitle.style.display = "block";
+      } else {
+        voteTitle.style.display = "none";
+      }
+    }
+    
     // 투표 마감시간 표시 및 카운트다운
     if (voteExpiresAt) {
       const deadlineEl = document.getElementById("voteDeadlineInfo");
@@ -266,6 +286,16 @@ document.addEventListener("DOMContentLoaded", async () => {
             // 투표 섹션 숨김
             const voteSection = document.getElementById("voteSection");
             if (voteSection) voteSection.style.display = "none";
+          }
+        }
+        
+        // 투표 제목 표시/숨김 업데이트
+        const voteTitle = document.getElementById("voteTitle");
+        if (voteTitle) {
+          if (newVoteActive && !newVoteExpired) {
+            voteTitle.style.display = "block";
+          } else {
+            voteTitle.style.display = "none";
           }
         }
         
@@ -637,10 +667,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     
     container.innerHTML = '';
     
-    // 하트를 랜덤하게 원 안에 배치
+    // 호박을 랜덤하게 원 안에 배치 (원래 하트 방식 그대로)
     for (let i = 0; i < count; i++) {
       const heart = document.createElement('div');
-      heart.textContent = '❤️';
+      heart.textContent = '🎃';
       
       // 원 안에 랜덤 위치 (원형 내부만, 가장자리에서 여유 두기)
       const angle = Math.random() * Math.PI * 2;
@@ -686,7 +716,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     
     try {
       await callAPI("/votes/cast", "POST", { roomId, fromPhone: phone, toCode });
-      showToast("투표 완료! 💝", "success");
+      showToast("투표 완료! 🎃", "success");
       loadParticipants();
       loadMyHeartCount();
     } catch (err) {
@@ -879,7 +909,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             voteButton = '';
           } else {
             // 아직 투표 안 함 - 투표 버튼 표시
-            voteButton = `<button class="btn-vote" onclick="castVote('${code}')" style="background: linear-gradient(135deg, #e91e63 0%, #f06292 100%); color: white; padding: 8px 16px; border: none; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: 600; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">💝 투표</button>`;
+            voteButton = `<button class="btn-vote" onclick="castVote('${code}')" style="background: linear-gradient(135deg, #ff8c00 0%, #ff6b00 100%); color: white; padding: 8px 16px; border: none; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: 600; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">🎃 투표</button>`;
           }
         }
         // 투표 마감 시 모든 버튼 숨김

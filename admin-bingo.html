@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>빙고 관리 - Standing Party</title>
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/theme-halloween.css" />
   <style>
     .container { max-width: 1400px !important; }
     #bingo-table { width: 100%; border-collapse: separate; border-spacing: 16px; margin: 24px 0; table-layout: fixed; }
@@ -118,6 +119,19 @@
     document.addEventListener('DOMContentLoaded', () => {
       checkLoginStatus();
       document.getElementById('loginForm').addEventListener('submit', handleLogin);
+      
+      // 전역 테마 로드
+      async function loadGlobalTheme() {
+        try {
+          const theme = await callAPI("/theme", "GET");
+          if (theme.halloweenActive === true) {
+            document.body.classList.add('halloween-theme');
+          }
+        } catch (e) {
+          console.warn("전역 테마 로드 실패", e);
+        }
+      }
+      loadGlobalTheme();
 
       // 빙고판 구성 (5x5)
       const tbody = document.querySelector('#bingo-table tbody');

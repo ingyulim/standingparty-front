@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>투표 제출 내역 - Standing Party</title>
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/theme-halloween.css" />
 </head>
 <body class="admin-body">
   <!-- 로그인 화면 -->
@@ -53,6 +54,19 @@
 
     document.getElementById('loginForm').addEventListener('submit', handleLogin);
     checkLoginStatus();
+    
+    // 전역 테마 로드
+    async function loadGlobalTheme() {
+      try {
+        const theme = await callAPI("/theme", "GET");
+        if (theme.halloweenActive === true) {
+          document.body.classList.add('halloween-theme');
+        }
+      } catch (e) {
+        console.warn("전역 테마 로드 실패", e);
+      }
+    }
+    loadGlobalTheme();
 
     const params = new URLSearchParams(location.search);
     const roomId = params.get('roomId');
