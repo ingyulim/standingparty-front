@@ -5,6 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>투표 제출 내역 - Standing Party</title>
   <link rel="stylesheet" href="css/style.css" />
+  <style>
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    @keyframes heartBeat {
+      0%, 100% { transform: scale(1); }
+      25% { transform: scale(1.1); }
+      50% { transform: scale(1); }
+      75% { transform: scale(1.15); }
+    }
+  </style>
 </head>
 <body class="admin-body">
   <!-- 로그인 화면 -->
@@ -23,10 +36,26 @@
   <div id="adminMain" class="admin-container" style="display: none;">
     <button class="btn-back" onclick="location.href='admin.html'">← 관리자 홈으로</button>
     
-    <div class="container">
+    <div class="container" style="max-width: 1200px; margin: 0 auto;">
       <h1 class="section-title">💝 투표 제출 내역</h1>
       
-      <div id="voteList" style="padding: 16px; background: white; border-radius: 12px;">로딩 중...</div>
+      <!-- 로딩 인디케이터 -->
+      <div id="loadingIndicator" style="text-align: center; padding: 40px; display: none;">
+        <div style="display: inline-block; width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #e91e63; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+        <p style="margin-top: 16px; color: #666;">데이터 불러오는 중...</p>
+      </div>
+      
+      <!-- 투표 결과 요약 -->
+      <div id="voteSummary" style="display: none;">
+        <h2 style="font-size: 20px; color: #2d3436; margin: 24px 0 16px 0;">📊 투표 결과 요약</h2>
+        <div id="summaryCards" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 32px;"></div>
+      </div>
+      
+      <!-- 세부 내역 -->
+      <div id="voteDetails" style="display: none;">
+        <h2 style="font-size: 20px; color: #2d3436; margin: 24px 0 16px 0;">📝 세부 내역</h2>
+        <div id="voteList" style="background: white; padding: 16px; border-radius: 12px;"></div>
+      </div>
     </div>
   </div>
 
@@ -64,15 +93,23 @@
     }
 
     async function loadVotes() {
-      const container = document.getElementById('voteList');
-      container.innerHTML = '로딩 중...';
+      const loadingIndicator = document.getElementById('loadingIndicator');
+      const voteSummary = document.getElementById('voteSummary');
+      const voteDetails = document.getElementById('voteDetails');
+      
+      // 로딩 표시
+      loadingIndicator.style.display = 'block';
+      voteSummary.style.display = 'none';
+      voteDetails.style.display = 'none';
 
       try {
         // 1. 투표 데이터 가져오기
         const data = await callAPI(`/votes/summary?roomId=${roomId}`, 'GET');
         
         if (!data || !data.votes || data.votes.length === 0) {
-          container.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">투표 내역이 없습니다.</p>';
+          loadingIndicator.style.display = 'none';
+          voteDetails.style.display = 'block';
+          document.getElementById('voteList').innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">투표 내역이 없습니다.</p>';
           return;
         }
 
@@ -91,48 +128,169 @@
           };
         });
 
-        container.innerHTML = '';
-
-        data.votes.forEach(vote => {
-          const fromInfo = phoneMap[vote.fromPhone] || { nickname: '(닉네임 없음)', code: '----', profileImageUrl: null };
-          const toInfo = phoneMap[vote.toPhone] || { nickname: '(닉네임 없음)', code: '----', profileImageUrl: null };
-          const createdAt = vote.createdAt ? new Date(vote.createdAt).toLocaleString('ko-KR') : '-';
-
-          const card = document.createElement('div');
-          card.style.cssText = 'background: #f7fafc; padding: 16px; border-radius: 8px; margin-bottom: 12px; border-left: 4px solid #e91e63;';
-          
-          // 프로필 이미지 또는 첫 글자
-          const fromProfile = fromInfo.profileImageUrl 
-            ? `<img src="${encodeURI(fromInfo.profileImageUrl)}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover; box-shadow: 0 2px 4px rgba(0,0,0,0.2);" alt="프로필">`
-            : `<div style="width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); display: flex; align-items: center; justify-content: center; font-size: 16px; color: white; font-weight: bold;">${fromInfo.nickname.charAt(0)}</div>`;
-          
-          const toProfile = toInfo.profileImageUrl 
-            ? `<img src="${encodeURI(toInfo.profileImageUrl)}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover; box-shadow: 0 2px 4px rgba(0,0,0,0.2);" alt="프로필">`
-            : `<div style="width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); display: flex; align-items: center; justify-content: center; font-size: 16px; color: white; font-weight: bold;">${toInfo.nickname.charAt(0)}</div>`;
-          
-          card.innerHTML = `
-            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
-              ${fromProfile}
-              <div style="flex: 1;">
-                <strong style="color: #2d3436; font-size: 16px;">${fromInfo.nickname} (#${fromInfo.code})</strong>
-              </div>
-              <div style="color: #e91e63; font-size: 24px; font-weight: bold;">💝</div>
-              ${toProfile}
-              <div style="flex: 1;">
-                <strong style="color: #e91e63; font-size: 16px;">${toInfo.nickname} (#${toInfo.code})</strong>
-              </div>
-            </div>
-            <div style="font-size: 13px; color: #636e72; text-align: center;">
-              📅 ${createdAt}
-            </div>
-          `;
-          
-          container.appendChild(card);
+        // 3. 각 참여자에게 투표한 사람들 리스트 추가
+        const summaryWithVoters = data.summary.map(person => {
+          const voters = data.votes
+            .filter(vote => vote.toPhone === person.phone)
+            .map(vote => vote.fromPhone);
+          return { ...person, voters };
         });
+        
+        // 4. 요약 카드 렌더링
+        renderSummaryCards(summaryWithVoters, phoneMap);
+        
+        // 5. 세부 내역 렌더링
+        renderVoteDetails(data.votes, phoneMap);
+        
+        // 로딩 숨기고 컨텐츠 표시
+        loadingIndicator.style.display = 'none';
+        voteSummary.style.display = 'block';
+        voteDetails.style.display = 'block';
+        
       } catch (err) {
         console.error("투표 내역 로딩 실패", err);
-        container.innerHTML = `<p style='color: #e53e3e; text-align: center; padding: 20px;'>❌ 오류 발생: ${err.message}</p>`;
+        loadingIndicator.style.display = 'none';
+        voteDetails.style.display = 'block';
+        document.getElementById('voteList').innerHTML = `<p style='color: #e53e3e; text-align: center; padding: 20px;'>❌ 오류 발생: ${err.message}</p>`;
       }
+    }
+
+    // 요약 카드 렌더링
+    function renderSummaryCards(summary, phoneMap) {
+      const container = document.getElementById('summaryCards');
+      container.innerHTML = '';
+      
+      // 받은 하트 수로 정렬
+      const sorted = [...summary].sort((a, b) => b.heartCount - a.heartCount);
+      
+      sorted.forEach((person, index) => {
+        const info = phoneMap[person.phone] || person;
+        const card = document.createElement('div');
+        
+        // 순위별 색상
+        let bgGradient = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+        let rankEmoji = '🏆';
+        if (index === 0) {
+          bgGradient = 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)';
+          rankEmoji = '🥇';
+        } else if (index === 1) {
+          bgGradient = 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)';
+          rankEmoji = '🥈';
+        } else if (index === 2) {
+          bgGradient = 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)';
+          rankEmoji = '🥉';
+        }
+        
+        card.style.cssText = `
+          background: white;
+          border-radius: 12px;
+          padding: 20px;
+          text-align: center;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+          transition: transform 0.2s;
+          border: 2px solid transparent;
+          position: relative;
+          overflow: hidden;
+        `;
+        
+        card.onmouseenter = () => card.style.transform = 'translateY(-4px)';
+        card.onmouseleave = () => card.style.transform = 'translateY(0)';
+        
+        const profile = info.profileImageUrl 
+          ? `<img src="${encodeURI(info.profileImageUrl)}" style="width: 60px; height: 60px; border-radius: 50%; object-fit: cover; box-shadow: 0 2px 8px rgba(0,0,0,0.2); margin-bottom: 12px;" alt="프로필">`
+          : `<div style="width: 60px; height: 60px; border-radius: 50%; background: ${bgGradient}; display: flex; align-items: center; justify-content: center; font-size: 24px; color: white; font-weight: bold; margin: 0 auto 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">${info.nickname.charAt(0)}</div>`;
+        
+        // 이 사람에게 투표한 사람들 찾기
+        const voters = person.voters || [];
+        let votersHtml = '';
+        if (voters.length > 0) {
+          votersHtml = `
+            <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid #e0e0e0;">
+              <div style="font-size: 12px; color: #636e72; margin-bottom: 12px;">💝 투표한 사람</div>
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                ${voters.map(voterPhone => {
+                  const voterInfo = phoneMap[voterPhone] || { nickname: '(알 수 없음)', code: '????', profileImageUrl: null };
+                  const voterProfile = voterInfo.profileImageUrl
+                    ? `<img src="${encodeURI(voterInfo.profileImageUrl)}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; box-shadow: 0 1px 4px rgba(0,0,0,0.2);" alt="${voterInfo.nickname}">`
+                    : `<div style="width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); display: flex; align-items: center; justify-content: center; font-size: 14px; color: white; font-weight: bold; box-shadow: 0 1px 4px rgba(0,0,0,0.2);">${voterInfo.nickname.charAt(0)}</div>`;
+                  return `
+                    <div style="display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: #f7fafc; border-radius: 8px;">
+                      ${voterProfile}
+                      <div style="flex: 1; text-align: left;">
+                        <div style="font-size: 13px; font-weight: 600; color: #2d3436;">${voterInfo.nickname}</div>
+                        <div style="font-size: 11px; color: #636e72;">#${voterInfo.code}</div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }
+        
+        card.innerHTML = `
+          <div style="position: absolute; top: 8px; right: 8px; font-size: 20px;">${rankEmoji}</div>
+          ${profile}
+          <div style="font-size: 16px; font-weight: bold; color: #2d3436; margin-bottom: 4px;">${info.nickname}</div>
+          <div style="font-size: 12px; color: #636e72; margin-bottom: 12px;">#${info.code}</div>
+          <div style="background: ${bgGradient}; color: white; padding: 8px 16px; border-radius: 20px; font-weight: bold; display: inline-flex; align-items: center; gap: 4px;">
+            <span style="font-size: 18px;">💝</span>
+            <span style="font-size: 18px;">${person.heartCount}</span>
+          </div>
+          ${votersHtml}
+        `;
+        
+        container.appendChild(card);
+      });
+    }
+
+    // 세부 내역 렌더링
+    function renderVoteDetails(votes, phoneMap) {
+      const container = document.getElementById('voteList');
+      container.innerHTML = '';
+      
+      // 시간순 정렬 (최신순)
+      const sorted = [...votes].sort((a, b) => {
+        const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return timeB - timeA;
+      });
+
+      sorted.forEach(vote => {
+        const fromInfo = phoneMap[vote.fromPhone] || { nickname: '(닉네임 없음)', code: '----', profileImageUrl: null };
+        const toInfo = phoneMap[vote.toPhone] || { nickname: '(닉네임 없음)', code: '----', profileImageUrl: null };
+        const createdAt = vote.createdAt ? new Date(vote.createdAt).toLocaleString('ko-KR') : '-';
+
+        const card = document.createElement('div');
+        card.style.cssText = 'background: #f7fafc; padding: 16px; border-radius: 8px; margin-bottom: 12px; border-left: 4px solid #e91e63;';
+        
+        const fromProfile = fromInfo.profileImageUrl 
+          ? `<img src="${encodeURI(fromInfo.profileImageUrl)}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover; box-shadow: 0 2px 4px rgba(0,0,0,0.2);" alt="프로필">`
+          : `<div style="width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); display: flex; align-items: center; justify-content: center; font-size: 16px; color: white; font-weight: bold;">${fromInfo.nickname.charAt(0)}</div>`;
+        
+        const toProfile = toInfo.profileImageUrl 
+          ? `<img src="${encodeURI(toInfo.profileImageUrl)}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover; box-shadow: 0 2px 4px rgba(0,0,0,0.2);" alt="프로필">`
+          : `<div style="width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); display: flex; align-items: center; justify-content: center; font-size: 16px; color: white; font-weight: bold;">${toInfo.nickname.charAt(0)}</div>`;
+        
+        card.innerHTML = `
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+            ${fromProfile}
+            <div style="flex: 1;">
+              <strong style="color: #2d3436; font-size: 16px;">${fromInfo.nickname} (#${fromInfo.code})</strong>
+            </div>
+            <div style="color: #e91e63; font-size: 24px; font-weight: bold;">💝</div>
+            ${toProfile}
+            <div style="flex: 1;">
+              <strong style="color: #e91e63; font-size: 16px;">${toInfo.nickname} (#${toInfo.code})</strong>
+            </div>
+          </div>
+          <div style="font-size: 13px; color: #636e72; text-align: center;">
+            📅 ${createdAt}
+          </div>
+        `;
+        
+        container.appendChild(card);
+      });
     }
   </script>
 </body>

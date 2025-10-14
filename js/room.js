@@ -675,6 +675,16 @@ document.addEventListener("DOMContentLoaded", async () => {
       
       // 원형 안에 하트 렌더링
       renderHeartsInCircle(heartCount);
+      
+      // 투표 제목 표시/숨김 (투표 진행 중일 때만 표시)
+      const voteTitle = document.getElementById('voteTitle');
+      if (voteTitle) {
+        if (voteActive && !voteExpired) {
+          voteTitle.style.display = 'block';
+        } else {
+          voteTitle.style.display = 'none';
+        }
+      }
     } catch (err) {
       console.error("하트 수 조회 실패:", err);
     }
