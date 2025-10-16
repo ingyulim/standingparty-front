@@ -1,0 +1,578 @@
+/* 할로윈 테마 CSS */
+@import url('https://fonts.googleapis.com/css2?family=Creepster&family=Nosifer&family=Butcherman&family=Creepy&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Creepy', 'Nosifer', cursive;
+  background: linear-gradient(135deg, #1a0a0a 0%, #1a0a0a 30%, #0d0d0d 70%, #1a0a0a 100%);
+  color: #ff6b35;
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* 배경 애니메이션 */
+.halloween-bg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.floating-bats {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+.bat {
+  position: absolute;
+  font-size: 16px;
+  /* animation: fly 8s infinite linear; */
+  opacity: 0.4;
+}
+
+.bat:nth-child(1) { top: 10%; left: -30px; animation-delay: 0s; }
+.bat:nth-child(2) { top: 30%; left: -30px; animation-delay: 2s; }
+.bat:nth-child(3) { top: 50%; left: -30px; animation-delay: 4s; }
+.bat:nth-child(4) { top: 70%; left: -30px; animation-delay: 6s; }
+.bat:nth-child(5) { top: 90%; left: -30px; animation-delay: 1s; }
+
+.floating-ghosts {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+.ghost {
+  position: absolute;
+  font-size: 20px;
+  /* animation: float 6s infinite ease-in-out; */
+  opacity: 0.4;
+}
+
+.ghost:nth-child(1) { top: 20%; right: 10%; animation-delay: 0s; }
+.ghost:nth-child(2) { top: 60%; right: 20%; animation-delay: 2s; }
+.ghost:nth-child(3) { top: 80%; right: 5%; animation-delay: 4s; }
+
+@keyframes fly {
+  0% { transform: translateX(-50px) translateY(0px); }
+  25% { transform: translateX(25vw) translateY(-20px); }
+  50% { transform: translateX(50vw) translateY(10px); }
+  75% { transform: translateX(75vw) translateY(-15px); }
+  100% { transform: translateX(100vw) translateY(0px); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  25% { transform: translateY(-20px) rotate(5deg); }
+  50% { transform: translateY(-10px) rotate(-3deg); }
+  75% { transform: translateY(-25px) rotate(3deg); }
+}
+
+/* 메인 컨테이너 - PDF 한 장 사이즈 */
+.halloween-container {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 15px;
+  min-height: 95vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.main-content {
+  width: 100%;
+  max-width: 1050px;
+  background: rgba(0, 0, 0, 0.7);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 15px 40px rgba(255, 107, 53, 0.3);
+  border: 2px solid #ff6b35;
+  backdrop-filter: blur(10px);
+}
+
+/* 헤더 섹션 - PDF 한 장 사이즈 */
+.header-section {
+  text-align: center;
+  margin-bottom: 15px;
+  position: relative;
+}
+
+.pumpkin-icon {
+  font-size: 50px;
+  margin-bottom: 15px;
+  /* animation: bounce 2s infinite ease-in-out; */
+  filter: drop-shadow(0 0 20px #ff6b35);
+}
+
+.main-title {
+  font-family: 'Creepster', cursive;
+  font-size: 48px;
+  font-weight: 700;
+  color: #ff6b35;
+  text-shadow:
+    0 0 10px #ff6b35,
+    0 0 20px #ff6b35,
+    0 0 30px #ff6b35;
+  margin-bottom: 12px;
+  animation: glow 3s infinite alternate;
+  letter-spacing: 2px;
+}
+
+.subtitle {
+  font-family: 'Nosifer', cursive;
+  font-size: 26px;
+  color: #ffd700;
+  margin-bottom: 12px;
+  text-shadow: 0 0 15px #ffd700;
+  animation: flicker 2s infinite alternate;
+}
+
+.description {
+  font-size: 16px;
+  color: #ffa500;
+  opacity: 0.9;
+  margin-bottom: 15px;
+}
+
+.glow-effect {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 250px;
+  height: 250px;
+  background: radial-gradient(circle, rgba(255, 107, 53, 0.2) 0%, transparent 70%);
+  border-radius: 50%;
+  animation: pulse 3s infinite;
+  z-index: -1;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-20px) rotate(5deg); }
+}
+
+@keyframes glow {
+  0% { 
+    text-shadow: 
+      0 0 10px #ff6b35,
+      0 0 20px #ff6b35,
+      0 0 30px #ff6b35,
+      0 0 40px #ff6b35;
+  }
+  100% {
+    text-shadow: 
+      0 0 15px #ff6b35,
+      0 0 25px #ff6b35,
+      0 0 35px #ff6b35,
+      0 0 45px #ff6b35,
+      0 0 55px #ff6b35;
+  }
+}
+
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.8; }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.3; }
+  50% { transform: translate(-50%, -50%) scale(1.2); opacity: 0.6; }
+}
+
+/* 콘텐츠 섹션 - PDF 한 장 사이즈 */
+.content-section {
+  margin-bottom: 20px;
+}
+
+.section-title {
+  font-family: 'Butcherman', cursive;
+  font-size: 30px;
+  color: #ffd700;
+  text-align: center;
+  margin-bottom: 20px;
+  text-shadow: 0 0 15px #ffd700;
+  letter-spacing: 1px;
+}
+
+.content-cards {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 20px;
+  flex-wrap: nowrap;  /* ✅ wrap → nowrap */
+  margin-bottom: 20px;
+}
+
+.content-card {
+  background: linear-gradient(135deg, rgba(255, 107, 53, 0.1) 0%, rgba(255, 165, 0, 0.1) 100%);
+  border: 2px solid #ff6b35;
+  border-radius: 12px;
+  padding: 20px 15px;
+  text-align: center;
+  transition: all 0.3s ease;
+  backdrop-filter: blur(10px);
+  position: relative;
+  overflow: hidden;
+  width: 30%; /* ✅ 카드 너비 고정 */
+  max-width: 300px;
+  min-width: 200px;
+}
+
+.content-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 107, 53, 0.2), transparent);
+  transition: left 0.5s;
+}
+
+.content-card:hover::before {
+  left: 100%;
+}
+
+.content-card:hover {
+  transform: translateY(-10px) scale(1.05);
+  box-shadow: 0 20px 40px rgba(255, 107, 53, 0.4);
+  border-color: #ffd700;
+}
+
+.card-icon {
+  font-size: 24px;
+  margin-bottom: 8px;
+  /* animation: float 3s infinite ease-in-out; */
+}
+
+.card-title {
+  font-family: 'Butcherman', cursive;
+  font-size: 18px;
+  color: #ffd700;
+  margin-bottom: 10px;
+  text-shadow: 0 0 10px #ffd700;
+}
+
+.card-description {
+  font-size: 14px;
+  color: #ffa500;
+  line-height: 1.4;
+  opacity: 0.9;
+}
+
+/* 주의사항 섹션 - PDF 한 장 사이즈 */
+.notes-section {
+  margin-bottom: 20px;
+}
+
+.notes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.note-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 15px;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid #ff6b35;
+  border-radius: 10px;
+  backdrop-filter: blur(5px);
+  transition: all 0.3s ease;
+}
+
+.note-item:hover {
+  background: rgba(255, 107, 53, 0.1);
+  border-color: #ffd700;
+  transform: translateX(5px);
+}
+
+.note-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.note-item p {
+  color: #ffa500;
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0.9;
+}
+
+/* QR 코드 섹션 */
+.qr-section {
+  text-align: center;
+}
+
+.qr-container {
+  display: inline-block;
+  padding: 25px;
+  background: rgba(0, 0, 0, 0.8);
+  border: 2px solid #ffd700;
+  border-radius: 20px;
+  backdrop-filter: blur(10px);
+}
+
+.qr-code {
+  margin-bottom: 15px;
+}
+
+.qr-image {
+  width: 130px;
+  height: 130px;
+  border: 3px solid #ff6b35;
+  border-radius: 12px;
+  margin: 0 auto;
+  display: block;
+}
+
+.qr-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  width: 80%;
+  height: 80%;
+}
+
+.qr-square {
+  background: #000;
+  border-radius: 2px;
+  animation: qrFlicker 2s infinite alternate;
+}
+
+.qr-square:nth-child(odd) {
+  animation-delay: 0.5s;
+}
+
+.qr-title {
+  font-family: 'Butcherman', cursive;
+  font-size: 22px;
+  color: #ffd700;
+  margin-bottom: 10px;
+  text-shadow: 0 0 15px #ffd700;
+}
+
+.qr-instruction {
+  font-size: 16px;
+  color: #ffa500;
+  margin-bottom: 8px;
+}
+
+.qr-final {
+  font-size: 14px;
+  color: #ff6b35;
+  opacity: 0.8;
+}
+
+@keyframes qrFlicker {
+  0% { opacity: 0.3; }
+  100% { opacity: 1; }
+}
+
+/* PDF 다운로드 버튼 */
+.pdf-download {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  z-index: 1000;
+}
+
+.pdf-btn {
+  background: linear-gradient(135deg, #ff6b35 0%, #ffd700 100%);
+  color: #1a0a0a;
+  border: none;
+  border-radius: 50px;
+  padding: 15px 25px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(255, 107, 53, 0.4);
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'Butcherman', cursive;
+  text-shadow: none;
+}
+
+.pdf-btn:hover {
+  transform: translateY(-5px) scale(1.05);
+  box-shadow: 0 15px 40px rgba(255, 107, 53, 0.6);
+}
+
+.btn-icon {
+  font-size: 20px;
+}
+
+/* 한 페이지 PDF 내 맞춤 압축 스타일 */
+@media print {
+  /* 전체 비율 더 강력하게 축소 */
+  body {
+    transform: scale(0.55);
+    transform-origin: top center;
+  }
+
+  /* 배경색 및 그래픽 인쇄 허용 - 이게 핵심! */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* 메인 콘텐츠 배경색 유지 - 이거 안 빼먹음! */
+  .main-content {
+    background: rgba(0, 0, 0, 0.7) !important;
+    border: 2px solid #ff6b35 !important;
+    box-shadow: 0 15px 40px rgba(255, 107, 53, 0.3) !important;
+    padding: 6px !important;
+    max-height: 250mm !important;
+  }
+
+  /* 폰트 색상 유지 - 이거도 안 빼먹음! */
+  .main-title, .subtitle, .section-title, .card-title, .qr-title {
+    color: #ff6b35 !important;
+    text-shadow: none !important;
+  }
+
+  .card-description, .description, .note-item p, .qr-instruction, .qr-final {
+    color: #ffa500 !important;
+  }
+
+  /* 여백 더 줄임 */
+  .header-section,
+  .content-section,
+  .notes-section,
+  .qr-section {
+    margin-bottom: 3px !important;
+  }
+
+  /* 폰트 크기 더 축소 */
+  .card-description,
+  .note-item p,
+  .qr-instruction,
+  .qr-final {
+    font-size: 8px !important;
+    line-height: 1.1 !important;
+  }
+
+  .main-title {
+    font-size: 30px !important;
+  }
+
+  .subtitle {
+    font-size: 18px !important;
+  }
+
+  .section-title {
+    font-size: 18px !important;
+  }
+
+  .card-title {
+    font-size: 12px !important;
+  }
+
+  /* QR 코드 크기 더 줄임 */
+  .qr-image {
+    width: 80px !important;
+    height: 80px !important;
+  }
+
+  /* 불필요한 요소 숨김 */
+  .pdf-download {
+    display: none !important;
+  }
+
+  /* 카드 호버 효과 제거 */
+  .content-card:hover, .note-item:hover {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  /* 애니메이션 제거 */
+  .bat, .ghost, .pumpkin-icon, .glow-effect {
+    animation: none !important;
+  }
+
+  /* 플로팅 요소 제거 */
+  .floating-bats, .floating-ghosts {
+    display: none !important;
+  }
+}
+
+/* 반응형 디자인 - PDF 한 장 사이즈 */
+@media (max-width: 768px) {
+  .main-content {
+    padding: 8px;
+  }
+
+  .main-title {
+    font-size: 32px;
+  }
+
+  .subtitle {
+    font-size: 18px;
+  }
+
+  .content-cards {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .notes-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .qr-image {
+    width: 90px;
+    height: 90px;
+  }
+
+  .pdf-download {
+    bottom: 10px;
+    right: 10px;
+  }
+
+  .pdf-btn {
+    padding: 6px 10px;
+    font-size: 9px;
+  }
+}
+
+
+@media (max-width: 480px) {
+  .main-title {
+    font-size: 32px;
+  }
+
+  .subtitle {
+    font-size: 18px;
+  }
+
+  .section-title {
+    font-size: 24px;
+  }
+
+  .card-title {
+    font-size: 16px;
+  }
+
+  .card-description {
+    font-size: 13px;
+  }
+}
