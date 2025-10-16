@@ -1,0 +1,69 @@
+/* 할로윈 모바일 갤러리 스타일 */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Butcherman', cursive;
+    background: linear-gradient(135deg, #1a0a0a 0%, #2d1b1b 50%, #1a0a0a 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+}
+
+/* 메인 컨테이너 */
+.gallery-container {
+    position: relative;
+    z-index: 2;
+    padding: 20px;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.gallery-content {
+    background: rgba(0, 0, 0, 0.8);
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 20px 60px rgba(255, 107, 53, 0.3);
+    border: 3px solid #ff6b35;
+    backdrop-filter: blur(15px);
+    page-break-inside: avoid;
+}
+
+/* 포토 그리드 - 2x2 정렬 */
+.photo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
+    gap: 12px;
+}
+
+/* 사진 아이템 */
+.photo-item {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    background-color: #000;
+}
+
+/* 프레임 - 비율 유지, 정중앙 정렬 */
+.photo-frame {
+    width: 100%;
+    aspect-ratio: 9 / 16;
+    background-color: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #ff6b35;
+}
+
+/* 이미지 - 원본 비율 유지, 잘리지 않음 */
+.photo-img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    object-position: center;
+    background-color: #000;
+}

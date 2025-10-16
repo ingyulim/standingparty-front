@@ -4,14 +4,33 @@ function showToast(message, type = 'success') {
 
   const toast = document.createElement('div');
   toast.className = `toast ${type}`;
+  toast.style.cssText = `
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: ${type === 'success' ? 'linear-gradient(135deg, #4CAF50 0%, #45a049 100%)' : 'linear-gradient(135deg, #f44336 0%, #d32f2f 100%)'};
+    color: white;
+    padding: 16px 24px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    z-index: 10000;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    text-align: center;
+    max-width: 90vw;
+    word-wrap: break-word;
+  `;
   toast.textContent = message;
   document.body.appendChild(toast);
 
-  setTimeout(() => toast.classList.add('show'), 10);
+  setTimeout(() => toast.style.opacity = '1', 10);
   setTimeout(() => {
-    toast.classList.remove('show');
+    toast.style.opacity = '0';
     setTimeout(() => toast.remove(), 300);
-  }, 2000);
+  }, 3000);
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -342,7 +361,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           window.loadParticipants();
         }
         
-        // 2. 투표 진행 중이면 하트 수 업데이트
+        // 2. 투표 진행 중이면 사탕 수 업데이트
         if (window.currentVoteActive && !window.currentVoteExpired) {
           loadMyHeartCount();
         }
@@ -675,17 +694,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   };
 
-  // 원형 안에 하트 배치
+  // 원형 안에 사탕 배치
   function renderHeartsInCircle(count) {
     const container = document.getElementById('floatingHearts');
     if (!container) return;
     
     container.innerHTML = '';
     
-    // 호박을 랜덤하게 원 안에 배치 (원래 하트 방식 그대로)
+    // 사탕을 랜덤하게 원 안에 배치 (원래 하트 방식 그대로)
     for (let i = 0; i < count; i++) {
       const heart = document.createElement('div');
-      heart.textContent = '🎃';
+      heart.textContent = '🍭';
       
       // 원 안에 랜덤 위치 (원형 내부만, 가장자리에서 여유 두기)
       const angle = Math.random() * Math.PI * 2;
@@ -708,7 +727,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  // 내가 받은 하트 수 조회
+  // 내가 받은 사탕 수 조회
   async function loadMyHeartCount() {
     try {
       const res = await callAPI(`/vote/result?roomId=${roomId}&phone=${phone}`, "GET");
@@ -718,26 +737,154 @@ document.addEventListener("DOMContentLoaded", async () => {
         myHeartCountEl.textContent = heartCount;
       }
       
-      // 원형 안에 하트 렌더링
+      // 원형 안에 사탕 렌더링
       renderHeartsInCircle(heartCount);
     } catch (err) {
-      console.error("하트 수 조회 실패:", err);
+      console.error("사탕 수 조회 실패:", err);
     }
   }
 
   // 투표하기
   async function castVote(toCode) {
-    if (!confirm(`#${toCode}에게 투표하시겠습니까?`)) return;
+    // 해당 코드의 닉네임 찾기
+    const nickname = await getNicknameByCode(toCode);
+    const displayName = nickname || `#${toCode}`;
+    
+    // 예쁜 확인 모달 표시
+    const confirmed = await showVoteConfirmModal(displayName);
+    if (!confirmed) return;
     
     try {
       await callAPI("/votes/cast", "POST", { roomId, fromPhone: phone, toCode });
-      showToast("투표 완료! 🎃", "success");
+      showToast("투표 완료! 🍭", "success");
       loadParticipants();
       loadMyHeartCount();
     } catch (err) {
       console.error("투표 실패:", err);
       showToast(err.message || "투표 실패", "error");
     }
+  }
+
+  // 코드로 닉네임 찾기
+  async function getNicknameByCode(code) {
+    try {
+      const data = await callAPI(`/participants?roomId=${roomId}`, "GET");
+      const participants = data?.participants || data || [];
+      const participant = participants.find(p => {
+        const pCode = p.code?.S || p.code;
+        return pCode === code;
+      });
+      return participant ? (participant.nickname?.S || participant.nickname) : null;
+    } catch (err) {
+      console.warn("닉네임 조회 실패:", err);
+      return null;
+    }
+  }
+
+  // 투표 확인 모달 표시
+  function showVoteConfirmModal(displayName) {
+    return new Promise((resolve) => {
+      // 모달 오버레이 생성
+      const overlay = document.createElement('div');
+      overlay.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10000;
+        padding: 20px;
+        box-sizing: border-box;
+      `;
+
+      // 모달 컨테이너
+      const modal = document.createElement('div');
+      modal.style.cssText = `
+        background: white;
+        border-radius: 16px;
+        padding: 30px;
+        max-width: 400px;
+        width: 100%;
+        text-align: center;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        animation: modalSlideUp 0.3s ease;
+      `;
+
+      modal.innerHTML = `
+        <div style="font-size: 48px; margin-bottom: 20px;">🍭</div>
+        <h3 style="margin: 0 0 16px 0; color: #2d3748; font-size: 20px; font-weight: 600;">
+          '${displayName}'님에게 투표하시겠습니까?
+        </h3>
+        <p style="margin: 0 0 24px 0; color: #666; font-size: 14px;">
+          투표는 한 번만 가능하며, 변경할 수 없습니다.
+        </p>
+        <div style="display: flex; gap: 12px; justify-content: center;">
+          <button id="voteCancel" style="
+            padding: 12px 24px;
+            border: 2px solid #e2e8f0;
+            background: white;
+            color: #4a5568;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+          ">취소</button>
+          <button id="voteConfirm" style="
+            padding: 12px 24px;
+            border: none;
+            background: linear-gradient(135deg, #ff6b00 0%, #ff8c00 100%);
+            color: white;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(255, 107, 0, 0.4);
+          ">투표하기</button>
+        </div>
+      `;
+
+      // 버튼 이벤트
+      const cancelBtn = modal.querySelector('#voteCancel');
+      const confirmBtn = modal.querySelector('#voteConfirm');
+
+      cancelBtn.addEventListener('click', () => {
+        document.body.removeChild(overlay);
+        resolve(false);
+      });
+
+      confirmBtn.addEventListener('click', () => {
+        document.body.removeChild(overlay);
+        resolve(true);
+      });
+
+      // 오버레이 클릭 시 취소
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) {
+          document.body.removeChild(overlay);
+          resolve(false);
+        }
+      });
+
+      // 호버 효과
+      cancelBtn.addEventListener('mouseenter', () => {
+        cancelBtn.style.background = '#f7fafc';
+        cancelBtn.style.borderColor = '#cbd5e0';
+      });
+
+      confirmBtn.addEventListener('mouseenter', () => {
+        confirmBtn.style.transform = 'translateY(-2px)';
+        confirmBtn.style.boxShadow = '0 6px 16px rgba(255, 107, 0, 0.6)';
+      });
+
+      overlay.appendChild(modal);
+      document.body.appendChild(overlay);
+    });
   }
 
   // 라이어 게임 로드

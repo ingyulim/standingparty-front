@@ -9,101 +9,38 @@
 </head>
 <body>
     <div class="gallery-container">
-        <!-- 배경 애니메이션 -->
-        <div class="floating-bats">
-            <div class="bat">🦇</div>
-            <div class="bat">🦇</div>
-            <div class="bat">🦇</div>
-        </div>
-        
-        <div class="floating-ghosts">
-            <div class="ghost">👻</div>
-            <div class="ghost">👻</div>
-        </div>
-
-        <!-- 메인 갤러리 -->
         <div class="gallery-content">
-            <div class="gallery-header">
-                <h1 class="gallery-title">🎃 할로윈 파티 갤러리 👻</h1>
-                <p class="gallery-subtitle">마법같은 순간들을 함께 나눈 추억들</p>
-            </div>
-
             <div class="photo-grid">
                 <!-- 사진 1 -->
-                <div class="photo-item photo-large">
+                <div class="photo-item photo-1">
                     <div class="photo-frame">
-                        <img src="KakaoTalk_Photo_2025-10-16-17-52-47 001.jpeg" alt="할로윈 파티 1" class="photo-img">
-                        <div class="photo-overlay">
-                            <div class="photo-caption">🎭 마법의 시작</div>
-                        </div>
+                        <img src="OldHalloweenPhoto/KakaoTalk_Photo_2025-10-16-17-52-47 001.jpeg" alt="할로윈 파티 1" class="photo-img">
                     </div>
                 </div>
 
                 <!-- 사진 2 -->
-                <div class="photo-item photo-medium">
+                <div class="photo-item photo-2">
                     <div class="photo-frame">
-                        <img src="KakaoTalk_Photo_2025-10-16-17-52-48 002.jpeg" alt="할로윈 파티 2" class="photo-img">
-                        <div class="photo-overlay">
-                            <div class="photo-caption">✨ 환상의 순간</div>
-                        </div>
+                        <img src="OldHalloweenPhoto/KakaoTalk_Photo_2025-10-16-17-52-48 002.jpeg" alt="할로윈 파티 2" class="photo-img">
                     </div>
                 </div>
 
                 <!-- 사진 3 -->
-                <div class="photo-item photo-small">
+                <div class="photo-item photo-3">
                     <div class="photo-frame">
-                        <img src="KakaoTalk_Photo_2025-10-16-17-52-50 003.jpeg" alt="할로윈 파티 3" class="photo-img">
-                        <div class="photo-overlay">
-                            <div class="photo-caption">🎪 즐거운 시간</div>
-                        </div>
+                        <img src="OldHalloweenPhoto/KakaoTalk_Photo_2025-10-16-17-52-50 003.jpeg" alt="할로윈 파티 3" class="photo-img">
                     </div>
                 </div>
 
                 <!-- 사진 4 -->
-                <div class="photo-item photo-medium">
+                <div class="photo-item photo-4">
                     <div class="photo-frame">
-                        <img src="KakaoTalk_Photo_2025-10-16-17-52-50 004.jpeg" alt="할로윈 파티 4" class="photo-img">
-                        <div class="photo-overlay">
-                            <div class="photo-caption">🎨 창의적 순간</div>
-                        </div>
+                        <img src="OldHalloweenPhoto/KakaoTalk_Photo_2025-10-16-17-52-50 004.jpeg" alt="할로윈 파티 4" class="photo-img">
                     </div>
                 </div>
-
-                <!-- 사진 5 -->
-                <div class="photo-item photo-large">
-                    <div class="photo-frame">
-                        <img src="KakaoTalk_Photo_2025-10-16-17-52-51 005.jpeg" alt="할로윈 파티 5" class="photo-img">
-                        <div class="photo-overlay">
-                            <div class="photo-caption">🌟 완벽한 마무리</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="gallery-footer">
-                <p class="gallery-message">🎃 감사합니다! 다음 할로윈에도 함께해요! 👻</p>
             </div>
         </div>
     </div>
 
-    <script>
-        // 이미지 로드 완료 후 애니메이션 시작
-        window.addEventListener('load', function() {
-            const photos = document.querySelectorAll('.photo-item');
-            photos.forEach((photo, index) => {
-                setTimeout(() => {
-                    photo.style.opacity = '1';
-                    photo.style.transform = 'translateY(0)';
-                }, index * 200);
-            });
-        });
-
-        // 사진 클릭 시 확대 효과
-        document.querySelectorAll('.photo-frame').forEach(frame => {
-            frame.addEventListener('click', function() {
-                this.classList.toggle('zoomed');
-            });
-        });
-    </script>
 </body>
 </html>
