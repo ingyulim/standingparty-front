@@ -22,8 +22,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const nickname = params.get("nickname");
 
   if (!roomId || !phone || !code || !nickname) {
-    showToast("잘못된 접근입니다.", "error");
-    setTimeout(() => location.href = "index.html", 1000);
+    showToast("방 정보가 없습니다. participant.html에서 다시 입장해주세요.", "error");
+    setTimeout(() => location.href = "participant.html", 2000);
     return;
   }
 
@@ -177,7 +177,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   // ✅ 주기적 폴링 (30초마다 방 상태 확인)
   let pollInterval = setInterval(async () => {
     try {
+      // 현재 탭과 스크롤 위치 저장
+      const currentActiveTab = document.querySelector('.tab-btn.active')?.id;
+      const currentScrollTop = window.pageYOffset || document.documentElement.scrollTop;
+      
       await checkRoomStatusAndUpdate();
+      
+      // 탭과 스크롤 위치 복원
+      if (currentActiveTab) {
+        const tabName = currentActiveTab.replace('TabBtn', '').replace('tab', '');
+        if (tabName && document.getElementById(`${tabName}TabBtn`)) {
+          switchTab(tabName);
+        }
+      }
+      if (currentScrollTop > 0) {
+        window.scrollTo(0, currentScrollTop);
+      }
     } catch (err) {
       console.warn("폴링 중 오류:", err);
     }

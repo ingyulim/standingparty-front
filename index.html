@@ -3,13 +3,55 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>좋아하면 울리는</title>
-  <script>
-    // 자동으로 participant.html로 리다이렉트
-    window.location.href = 'participant.html';
-  </script>
+  <title>Standing Party</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/theme-halloween.css" />
 </head>
-<body>
-  <p>페이지를 이동 중입니다...</p>
+<body class="halloween-theme">
+  <div class="container">
+    <div class="logo-section">
+      <div class="heart-container">
+        <div class="heart-pulse"></div>
+        <div class="heart-icon">
+          <svg class="halloween-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+            <!-- 할로윈 하트 SVG -->
+            <path d="M100,180 C100,180 20,100 20,60 C20,40 40,20 60,20 C80,20 100,40 100,60 C100,40 120,20 140,20 C160,20 180,40 180,60 C180,100 100,180 100,180 Z" fill="#ff6b35"/>
+            <!-- 호박 얼굴 -->
+            <circle cx="100" cy="100" r="30" fill="#ff8c00"/>
+            <circle cx="90" cy="90" r="3" fill="#000"/>
+            <circle cx="110" cy="90" r="3" fill="#000"/>
+            <path d="M95,105 Q100,110 105,105" stroke="#000" stroke-width="2" fill="none"/>
+          </svg>
+        </div>
+      </div>
+      <h1 class="app-title">🎃 Halloween Party 🎃</h1>
+      <p style="color: #ffa500; font-size: 18px; margin-bottom: 40px;">마법의 소셜 이벤트에 참여하세요!</p>
+    </div>
+
+    <div style="text-align: center;">
+      <a href="participant.html" class="btn btn-primary" style="display: inline-block; padding: 18px 40px; font-size: 18px; text-decoration: none; margin-bottom: 20px;">
+        🎉 파티 참여하기
+      </a>
+      <br>
+      <a href="admin.html" class="admin-link" style="display: inline-block; margin-top: 20px;">
+        관리자
+      </a>
+    </div>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script>
+    // 할로윈 테마 적용
+    document.addEventListener("DOMContentLoaded", async () => {
+      try {
+        const theme = await callAPI("/theme", "GET");
+        if (theme.halloweenActive === true) {
+          document.body.classList.add('halloween-theme');
+        }
+      } catch (e) {
+        console.warn("전역 테마 로드 실패", e);
+      }
+    });
+  </script>
 </body>
 </html>

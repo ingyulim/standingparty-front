@@ -315,6 +315,15 @@ body.halloween-theme .modal-header {
   border-bottom: 2px solid rgba(255, 107, 0, 0.5);
 }
 
+/* 모달 헤더 제목 개선 */
+body.halloween-theme .modal-header h3 {
+  color: #ffffff !important;
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3) !important;
+  margin: 0 !important;
+}
+
 /* 입력 필드 */
 body.halloween-theme input,
 body.halloween-theme textarea,
@@ -329,6 +338,73 @@ body.halloween-theme textarea:focus,
 body.halloween-theme select:focus {
   border-color: #ff6b00;
   box-shadow: 0 0 15px rgba(255, 107, 0, 0.5);
+}
+
+/* 모달 입력 필드 개선 */
+body.halloween-theme .modal-input-group textarea {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border: 2px solid #ff6b00 !important;
+  color: #2d3436 !important;
+  font-size: 16px !important;
+  padding: 12px !important;
+  border-radius: 8px !important;
+  min-height: 100px !important;
+}
+
+body.halloween-theme .modal-input-group textarea::placeholder {
+  color: #666 !important;
+  opacity: 0.8 !important;
+}
+
+body.halloween-theme .modal-input-group textarea:focus {
+  border-color: #ff8c00 !important;
+  box-shadow: 0 0 0 3px rgba(255, 140, 0, 0.2) !important;
+  background: white !important;
+}
+
+body.halloween-theme .modal-input-group input[type="text"] {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border: 2px solid #ff6b00 !important;
+  color: #2d3436 !important;
+  font-size: 16px !important;
+  padding: 12px !important;
+  border-radius: 8px !important;
+}
+
+body.halloween-theme .modal-input-group input[type="text"]::placeholder {
+  color: #666 !important;
+  opacity: 0.8 !important;
+}
+
+body.halloween-theme .modal-input-group input[type="text"]:focus {
+  border-color: #ff8c00 !important;
+  box-shadow: 0 0 0 3px rgba(255, 140, 0, 0.2) !important;
+  background: white !important;
+}
+
+/* 모달 라벨 개선 */
+body.halloween-theme .modal-input-group label {
+  color: #2d3436 !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  margin-bottom: 8px !important;
+  display: block !important;
+}
+
+/* 모달 질문 박스 개선 */
+body.halloween-theme .modal-question {
+  background: rgba(255, 140, 0, 0.1) !important;
+  border-left: 4px solid #ff6b00 !important;
+  border-radius: 8px !important;
+  padding: 16px !important;
+  margin-bottom: 20px !important;
+}
+
+body.halloween-theme .modal-question p {
+  color: #2d3436 !important;
+  font-size: 16px !important;
+  line-height: 1.6 !important;
+  margin: 0 !important;
 }
 
 /* 프로그레스 바 */
